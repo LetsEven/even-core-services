@@ -4,11 +4,39 @@ import { LOCALE_COOKIE, negotiateLocale } from "@even/i18n/locale";
 import { getBackendOrigin } from "@even/api-client";
 import { applySecurityHeaders, buildCsp } from "@even/security";
 
+const PROXY_SECRET_HEADER = "x-even-proxy-secret";
+const CLIENT_IP_HEADER = "x-even-client-ip";
+
+// /api/* se reenvía al backend para que el navegador no vea su dominio.
+function proxyToBackend(request: NextRequest): NextResponse | null {
+  const backendUrl = process.env.BACKEND_URL;
+  const { pathname, search } = request.nextUrl;
+  if (!backendUrl || (pathname !== "/api" && !pathname.startsWith("/api/"))) return null;
+
+  const headers = new Headers(request.headers);
+  headers.delete(PROXY_SECRET_HEADER);
+  headers.delete(CLIENT_IP_HEADER);
+  // En Vercel ambos headers los pone la plataforma; el cliente no los puede falsear.
+  const clientIp =
+    request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const secret = process.env.BACKEND_PROXY_SECRET;
+  if (secret && clientIp) {
+    headers.set(PROXY_SECRET_HEADER, secret);
+    headers.set(CLIENT_IP_HEADER, clientIp);
+  }
+
+  return NextResponse.rewrite(new URL(pathname + search, backendUrl), { request: { headers } });
+}
+
 export function middleware(request: NextRequest) {
+  const proxied = proxyToBackend(request);
+  if (proxied) return proxied;
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
 
+  // Con el proxy NEXT_PUBLIC_API_URL es "/api"; la CSP necesita el host real para el socket.
   const backendUrl = getBackendOrigin(
-    process.env.NEXT_PUBLIC_API_URL,
+    process.env.BACKEND_URL || process.env.NEXT_PUBLIC_API_URL,
     "https://even-backend-production.up.railway.app",
   );
   const isDev = process.env.NODE_ENV === "development";

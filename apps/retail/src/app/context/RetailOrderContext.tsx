@@ -14,7 +14,12 @@ import { io, type Socket } from "socket.io-client";
 import { retailService } from "@/app/services/retail.service";
 import type { RetailOrder } from "@/app/types/order";
 
-const SOCKET_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(
+// Vercel no hace proxy de WebSockets: el socket va directo al backend aunque /api pase por Next.
+const SOCKET_URL = (
+  process.env.NEXT_PUBLIC_SOCKET_URL ||
+  process.env.NEXT_PUBLIC_API_URL ||
+  "http://localhost:5000"
+).replace(
   /\/api\/?$/,
   "",
 );

@@ -392,14 +392,16 @@ export default function PaymentOptionsPage() {
                       </span>
                     </div>
                   )}
-                  <div className="flex justify-between items-center">
-                    <span className="text-evergreen font-medium text-base md:text-xl lg:text-2xl">
-                      {t("remainingLabel")}
-                    </span>
-                    <span className="text-evergreen font-medium text-base md:text-xl lg:text-2xl">
-                      ${unpaidAmount.toFixed(2)}
-                    </span>
-                  </div>
+                  {paidAmount > 0 && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-evergreen font-medium text-base md:text-xl lg:text-2xl">
+                        {t("remainingLabel")}
+                      </span>
+                      <span className="text-evergreen font-medium text-base md:text-xl lg:text-2xl">
+                        ${unpaidAmount.toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

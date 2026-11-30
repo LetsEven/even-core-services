@@ -232,7 +232,11 @@
     "includesTip": "includes ${amount} tip",
     "continueCta": "Continue",
     "paidItemBadge": "Paid",
-    "someoneIsPaying": "Someone else is paying ${amount} of this bill with Apple Pay or Google Pay."
+    "someoneIsPaying": "Someone else is paying ${amount} of this bill with Apple Pay or Google Pay.",
+    "subtotalLabel": "Subtotal:",
+    "remainingLabel": "Remaining:",
+    "tableTotalNumbered": "Table {table} total:",
+    "selectedSubtotalLabel": "Subtotal"
   },
   "PaymentOptionsPage": {
     "subtitle": "Choose how you'd like to pay the bill",
@@ -240,7 +244,7 @@
     "selectItems": "Select items",
     "splitBill": "Split the bill",
     "chooseAmount": "Choose an amount",
-    "totalTable": "Table {table} total",
+    "totalTable": "Table {table} total:",
     "remainingLabel": "Remaining:",
     "errorNoUnpaidBill": "There's no outstanding bill to pay",
     "errorNoUnpaidItems": "There are no unpaid dishes"

@@ -764,10 +764,10 @@ export default function OrderPage() {
                     <div className="mb-4 md:mb-5 lg:mb-6"></div>
                     {/* Total de la Mesa */}
                     <div className="space-y-3 md:space-y-4">
-                      {/* Subtotal */}
+                      {/* Total de la cuenta */}
                       <div className="flex justify-between items-center">
                         <span className="font-medium text-black text-base md:text-lg lg:text-xl">
-                          {tc("subtotal")}
+                          {t("totalLabel")}
                         </span>
                         <span className="font-medium text-black text-base md:text-lg lg:text-xl">
                           ${totalAmount.toFixed(2)} MXN
@@ -786,15 +786,6 @@ export default function OrderPage() {
                         </div>
                       )}
 
-                      {/* Restante por pagar */}
-                      <div className="flex justify-between items-center">
-                        <span className="text-black font-bold text-base md:text-lg lg:text-xl">
-                          {t("totalLabel")}
-                        </span>
-                        <span className="text-black font-bold text-base md:text-lg lg:text-xl">
-                          ${remainingAmount.toFixed(2)} MXN
-                        </span>
-                      </div>
                     </div>
 
                     <button

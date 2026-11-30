@@ -34,7 +34,11 @@ const readOwn = (app: string, locale: string): Messages =>
 const CAMBIOS_INTENCIONALES: Record<string, Record<string, Record<string, Record<string, string>>>> = {
   // Dividir la cuenta ahora parte del total de la mesa, ya no de "lo que falta".
   flexbill: { TipSelectionPage: { splitTitle: { es: "Divide la cuenta", en: "Split the bill" } } },
-  "tap-and-pay": { TipSelectionPage: { splitTitle: { es: "Divide la cuenta", en: "Split the bill" } } },
+  "tap-and-pay": {
+    TipSelectionPage: { splitTitle: { es: "Divide la cuenta", en: "Split the bill" } },
+    // even-tap-and-pay#61: los resúmenes de la cuenta llevan dos puntos.
+    PaymentOptionsPage: { totalTable: { es: "Total mesa {table}:", en: "Table {table} total:" } },
+  },
 };
 
 function aplicarCambiosIntencionales(base: Messages, app: string, locale: string): Messages {

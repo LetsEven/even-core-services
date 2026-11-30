@@ -29,6 +29,8 @@ type Props = {
   isUnderMinimum: boolean;
   disabled: boolean;
   loading?: boolean;
+  /** Porcentajes rápidos de propina; si se omite, 0/10/15/20 %. */
+  tipOptions?: number[];
   onContinue: () => void;
 };
 
@@ -83,11 +85,12 @@ export default function EqualSplitView({
   isUnderMinimum,
   disabled,
   loading = false,
+  tipOptions,
   onContinue,
 }: Props) {
   const t = useTranslations("TipSelectionPage");
   const tc = useTranslations("Common");
-  const split = useEqualSplit({ people, onPeopleChange });
+  const split = useEqualSplit({ people, onPeopleChange, tipOptions });
   const display = { fontFamily: "var(--font-jakarta), system-ui, sans-serif" };
 
   const chipClass = (active: boolean) =>
@@ -171,7 +174,9 @@ export default function EqualSplitView({
           <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
             {t("tipLabel")}
           </span>
-          <div className="grid grid-cols-5 gap-2 flex-1">
+          <div
+            className={`grid ${split.tipOptions.length >= 4 ? "grid-cols-5" : "grid-cols-4"} gap-2 flex-1`}
+          >
             {split.tipOptions.map((p) => (
               <button
                 key={p}

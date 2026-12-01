@@ -33,7 +33,7 @@ export default function TipSelectionPage() {
   const paymentType = searchParams.get("type") || "full-bill";
   const amount = searchParams.get("amount");
 
-  const [tipPercentage, setTipPercentage] = useState(10);
+  const [tipPercentage, setTipPercentage] = useState(15);
   const [customTip, setCustomTip] = useState("");
   const [customPaymentAmount, setCustomPaymentAmount] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
@@ -298,8 +298,8 @@ export default function TipSelectionPage() {
                   <div>
                     <div className="flex items-center gap-3 mb-2">
                       <div className="h-4 bg-tone-200 rounded w-16"></div>
-                      <div className="grid grid-cols-5 gap-2 flex-1">
-                        {[1, 2, 3, 4, 5].map((i) => (
+                      <div className="grid grid-cols-4 gap-2 flex-1">
+                        {[1, 2, 3, 4].map((i) => (
                           <div
                             key={i}
                             className="h-7 bg-tone-200 rounded-full"
@@ -345,6 +345,7 @@ export default function TipSelectionPage() {
           people={equalPeopleCount}
           onPeopleChange={(n) => setEqualPeople(String(n))}
           tipPercentage={tipPercentage}
+          tipOptions={[10, 15, 20]}
           showCustomTip={showCustomTipInput}
           customTip={customTip}
           onTipPercentage={(p) => {
@@ -591,13 +592,28 @@ export default function TipSelectionPage() {
                       )}
 
                       {/* Pagado */}
-                      {paidAmount > 0 && paymentType !== "equal-shares" && (
+                      {paidAmount > 0 &&
+                        paymentType !== "equal-shares" &&
+                        paymentType !== "full-bill" &&
+                        paymentType !== "choose-amount" && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
+                              {tc("paidColon")}
+                            </span>
+                            <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
+                              ${paidAmount.toFixed(2)} MXN
+                            </span>
+                          </div>
+                        )}
+
+                      {/* Elegir monto: total de la cuenta arriba del restante */}
+                      {paymentType === "choose-amount" && (
                         <div className="flex justify-between items-center">
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            {tc("paidColon")}
+                          <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                            {t("totalLabel")}
                           </span>
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            ${paidAmount.toFixed(2)} MXN
+                          <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                            ${tableTotalPrice.toFixed(2)} MXN
                           </span>
                         </div>
                       )}
@@ -606,30 +622,61 @@ export default function TipSelectionPage() {
                       {paymentType !== "full-bill" &&
                         paymentType !== "equal-shares" && (
                           <div className="flex justify-between items-center">
-                            <span className="text-even-grass font-medium text-base md:text-lg lg:text-xl">
+                            <span
+                              className={`${paymentType === "choose-amount" ? "text-even-shamrock" : "text-even-grass"} font-medium text-base md:text-lg lg:text-xl`}
+                            >
                               {t("remainingToPayLabel")}
                             </span>
-                            <span className="text-even-grass font-medium text-base md:text-lg lg:text-xl">
+                            <span
+                              className={`${paymentType === "choose-amount" ? "text-even-shamrock" : "text-even-grass"} font-medium text-base md:text-lg lg:text-xl`}
+                            >
                               ${unpaidAmount.toFixed(2)} MXN
                             </span>
                           </div>
                         )}
 
-                      {/* Tu parte */}
-                      <div className="flex justify-between items-center">
-                        <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                          {paymentType === "full-bill"
-                            ? t("totalLabel")
-                            : paymentType === "equal-shares"
-                              ? t("yourShareLabel")
-                              : paymentType === "choose-amount"
-                                ? t("yourAmountLabel")
-                                : t("yourShareLabel")}
-                        </span>
-                        <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                          ${baseAmount.toFixed(2)} MXN
-                        </span>
-                      </div>
+                      {/* Cuenta completa: subtotal de la cuenta y, si ya se pagó algo, el restante */}
+                      {paymentType === "full-bill" && (
+                        <>
+                          <div className="flex justify-between items-center">
+                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                              {t("subtotalLabel")}
+                            </span>
+                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                              ${tableTotalPrice.toFixed(2)} MXN
+                            </span>
+                          </div>
+                          {paidAmount > 0 && (
+                            <div className="flex justify-between items-center">
+                              <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
+                                {t("remainingLabel")}
+                              </span>
+                              <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
+                                ${unpaidAmount.toFixed(2)} MXN
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {/* Tu parte (en elegir monto, solo con un monto capturado) */}
+                      {paymentType !== "full-bill" &&
+                        (paymentType !== "choose-amount" || baseAmount > 0) && (
+                          <div className="flex justify-between items-center">
+                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                              {paymentType === "full-bill"
+                                ? t("totalLabel")
+                                : paymentType === "equal-shares"
+                                  ? t("yourShareLabel")
+                                  : paymentType === "choose-amount"
+                                    ? t("yourAmountLabel")
+                                    : t("yourShareLabel")}
+                            </span>
+                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                              ${baseAmount.toFixed(2)} MXN
+                            </span>
+                          </div>
+                        )}
                     </div>
 
                     {/* Selección de propina */}
@@ -638,7 +685,7 @@ export default function TipSelectionPage() {
                         <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
                           {t("tipLabel")}
                         </span>
-                        <div className="grid grid-cols-5 gap-2 flex-1">
+                        <div className="grid grid-cols-4 gap-2 flex-1">
                           {TIP_PRESETS.map((percentage) => (
                             <button
                               key={percentage}
@@ -653,7 +700,7 @@ export default function TipSelectionPage() {
                                   : "bg-surface hover:border-tone-400"
                               }`}
                             >
-                              {percentage === 0 ? "0%" : `${percentage}%`}
+                              {`${percentage}%`}
                             </button>
                           ))}
                           <button
@@ -788,25 +835,26 @@ export default function TipSelectionPage() {
               <div className="px-8 md:px-10 lg:px-12 space-y-4">
                 {/* Resumen del pago */}
                 <div className="space-y-2 md:space-y-3 lg:space-y-4">
-                  {paidAmount > 0 && (
+                  <div className="flex justify-between items-center">
+                    <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                      {t("tableTotalNumbered", { table: tableNumber ?? "" })}
+                    </span>
+                    <span className="text-black font-medium text-base md:text-lg lg:text-xl">
+                      ${tableTotalPrice.toFixed(2)} MXN
+                    </span>
+                  </div>
+
+                  {/* Suma de lo seleccionado, solo con algo seleccionado */}
+                  {baseAmount > 0 && (
                     <div className="flex justify-between items-center">
                       <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                        {tc("paidColon")}
+                        {t("selectedSubtotalLabel")}
                       </span>
                       <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                        ${paidAmount.toFixed(2)} MXN
+                        ${baseAmount.toFixed(2)} MXN
                       </span>
                     </div>
                   )}
-
-                  <div className="flex justify-between items-center">
-                    <span className="text-even-grass font-medium text-base md:text-lg lg:text-xl">
-                      {t("remainingToPayLabel")}
-                    </span>
-                    <span className="text-even-grass font-medium text-base md:text-lg lg:text-xl">
-                      ${unpaidAmount.toFixed(2)} MXN
-                    </span>
-                  </div>
                 </div>
 
                 {/* Selección de propina */}
@@ -815,7 +863,7 @@ export default function TipSelectionPage() {
                     <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
                       {t("tipLabel")}
                     </span>
-                    <div className="grid grid-cols-5 gap-2 flex-1">
+                    <div className="grid grid-cols-4 gap-2 flex-1">
                       {TIP_PRESETS.map((percentage) => (
                         <button
                           key={percentage}
@@ -829,7 +877,7 @@ export default function TipSelectionPage() {
                               : "bg-surface hover:border-tone-400"
                           }`}
                         >
-                          {percentage === 0 ? "0%" : `${percentage}%`}
+                          {`${percentage}%`}
                         </button>
                       ))}
                       <button

@@ -232,7 +232,11 @@
     "includesTip": "incluye ${amount} propina",
     "continueCta": "Continuar",
     "paidItemBadge": "Pagado",
-    "someoneIsPaying": "Alguien más está pagando ${amount} de esta cuenta con Apple Pay o Google Pay."
+    "someoneIsPaying": "Alguien más está pagando ${amount} de esta cuenta con Apple Pay o Google Pay.",
+    "subtotalLabel": "Subtotal:",
+    "remainingLabel": "Restante:",
+    "tableTotalNumbered": "Total mesa {table}:",
+    "selectedSubtotalLabel": "Subtotal"
   },
   "PaymentOptionsPage": {
     "subtitle": "Elige cómo quieres pagar la cuenta",
@@ -240,7 +244,7 @@
     "selectItems": "Seleccionar artículos",
     "splitBill": "Dividir cuenta",
     "chooseAmount": "Elegir monto",
-    "totalTable": "Total mesa {table}",
+    "totalTable": "Total mesa {table}:",
     "remainingLabel": "Restante:",
     "errorNoUnpaidBill": "No hay cuenta pendiente por pagar",
     "errorNoUnpaidItems": "No hay platillos pendientes por pagar"

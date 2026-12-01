@@ -78,12 +78,15 @@ export function isValidTipInput(value: string): boolean {
 export function useEqualSplit({
   people,
   onPeopleChange,
+  tipOptions = EQUAL_SPLIT_TIP_OPTIONS,
 }: {
   people: number;
   onPeopleChange: (people: number) => void;
+  /** Porcentajes rápidos de propina; por defecto incluye 0 %. */
+  tipOptions?: number[];
 }) {
   return {
-    tipOptions: EQUAL_SPLIT_TIP_OPTIONS,
+    tipOptions,
     canDecrement: people > MIN_PEOPLE,
     canIncrement: people < MAX_PEOPLE,
     decrement: () => onPeopleChange(Math.max(MIN_PEOPLE, people - 1)),

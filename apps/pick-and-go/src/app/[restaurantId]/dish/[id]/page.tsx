@@ -1320,40 +1320,40 @@ export default function DishDetailPage() {
                 WebkitBackdropFilter: "blur(20px)",
               }}
             >
-              <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
-                <button
-                  disabled={isSubmitting}
-                  onClick={() =>
-                    isEditMode && dishQuantity === 1
-                      ? setShowRemoveConfirm(true)
-                      : setDishQuantity((q) => Math.max(1, q - 1))
-                  }
-                  className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
-                >
-                  {isEditMode && dishQuantity === 1 ? (
-                    <Trash2 className="size-5 md:size-6 text-danger-500" />
-                  ) : (
-                    "−"
-                  )}
-                </button>
-                <span className="w-8 text-center text-base md:text-lg font-medium text-black select-none">
-                  {dishQuantity}
-                </span>
-                <button
-                  disabled={
-                    isSubmitting ||
-                    (topeEdicion != null && dishQuantity >= topeEdicion)
-                  }
-                  onClick={() =>
-                    setDishQuantity((q) =>
-                      topeEdicion != null && q >= topeEdicion ? q : q + 1,
-                    )
-                  }
-                  className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
-                >
-                  +
-                </button>
-              </div>
+              {!isSubmitting && (
+                <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
+                  <button
+                    onClick={() =>
+                      isEditMode && dishQuantity === 1
+                        ? setShowRemoveConfirm(true)
+                        : setDishQuantity((q) => Math.max(1, q - 1))
+                    }
+                    className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
+                  >
+                    {isEditMode && dishQuantity === 1 ? (
+                      <Trash2 className="size-5 md:size-6 text-danger-500" />
+                    ) : (
+                      "−"
+                    )}
+                  </button>
+                  <span className="w-8 text-center text-base md:text-lg font-medium text-black select-none">
+                    {dishQuantity}
+                  </span>
+                  <button
+                    disabled={
+                      (topeEdicion != null && dishQuantity >= topeEdicion)
+                    }
+                    onClick={() =>
+                      setDishQuantity((q) =>
+                        topeEdicion != null && q >= topeEdicion ? q : q + 1,
+                      )
+                    }
+                    className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
+                  >
+                    +
+                  </button>
+                </div>
+              )}
 
               <button
                 onClick={
@@ -1376,7 +1376,9 @@ export default function DishDetailPage() {
                 <span className="text-base md:text-lg font-medium">
                   {dishData?.isOutOfStock
                     ? tc("productOutOfStock")
-                    : t(isEditMode ? "updateCartCta" : "addToCartCta", {
+                    : isSubmitting
+                      ? t(isEditMode ? "updatingCta" : "addingCta")
+                      : t(isEditMode ? "updateCartCta" : "addToCartCta", {
                         amount: importeTotal.toFixed(2),
                       })}{" "}
                 </span>

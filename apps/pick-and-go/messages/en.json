@@ -150,6 +150,8 @@
     "notesPlaceholder": "Allergies, special instructions, comments...",
     "addToCartCta": "Add • ${amount} MXN",
     "updateCartCta": "Update • ${amount} MXN",
+    "addingCta": "Adding...",
+    "updatingCta": "Updating...",
     "removeItemTitle": "Remove from cart?",
     "removeItemMessage": "{name} will be removed from your cart.",
     "removeItemConfirm": "Remove",

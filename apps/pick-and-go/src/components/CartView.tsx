@@ -2,7 +2,13 @@
 
 import { useRef, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
-import { Minus, Plus, ChevronDown, ShoppingBag } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  ChevronDown,
+  ShoppingBag,
+} from "lucide-react";
+import AsteriskSpinner from "./UI/AsteriskSpinner";
 import { useTranslations } from "next-intl";
 import { useCart } from "../context/CartContext";
 import { useNavigation } from "../hooks/useNavigation";
@@ -103,7 +109,7 @@ export default function CartView() {
     state.items.length > 0 && state.totalPrice < MINIMO_CARRITO;
 
   const handleOrder = async () => {
-    if (isPromoOnlyCart) return;
+    if (isPromoOnlyCart || isSubmitting) return;
     if (block === "closed") {
       setShowClosedModal(true);
       return;
@@ -112,6 +118,8 @@ export default function CartView() {
       setShowUnavailableModal(true);
       return;
     }
+    // Se queda en true hasta que la navegación desmonta esta vista
+    setIsSubmitting(true);
     if (hasActivePOS && restaurantId && selectedBranchNumber) {
       try {
         const res = await fetch(
@@ -126,6 +134,7 @@ export default function CartView() {
         if (data.blocked) {
           setPosModalReason(data.reason);
           setShowPOSModal(true);
+          setIsSubmitting(false);
           return;
         }
       } catch {
@@ -134,14 +143,7 @@ export default function CartView() {
     }
 
     if (!isLoading && user && profile?.firstName && profile?.birthDate) {
-      setIsSubmitting(true);
-      try {
-        navigateWithRestaurantId("/order-confirm");
-      } catch (error) {
-        console.error("Error navigating to payment:", error);
-      } finally {
-        setIsSubmitting(false);
-      }
+      navigateWithRestaurantId("/order-confirm");
     } else {
       // Sin sesión, o con sesión pero perfil incompleto (falta nombre o
       // edad): auth-selection ya sabe saltar directo al step de perfil
@@ -207,8 +209,12 @@ export default function CartView() {
                       {t("cartEmptySubtitle")}
                     </p>
                     <button
-                      onClick={() => navigateWithRestaurantId("/menu")}
-                      className="bg-even-grass text-even-evergreen font-medium text-base md:text-lg px-8 py-3 md:py-4 rounded-full transition-opacity hover:opacity-90 active:scale-95"
+                      onClick={() => {
+                        setIsSubmitting(true);
+                        navigateWithRestaurantId("/menu");
+                      }}
+                      disabled={isSubmitting}
+                      className="disabled:opacity-60 bg-even-grass text-even-evergreen font-medium text-base md:text-lg px-8 py-3 md:py-4 rounded-full transition-opacity hover:opacity-90 active:scale-95"
                     >
                       {t("viewMenuCta")}
                     </button>
@@ -462,9 +468,14 @@ export default function CartView() {
                         : "bg-even-grass px-8 md:px-10 lg:px-12 animate-pulse-button"
                     }`}
                   >
-                    {isSubmitting || state.isLoading
-                      ? t("loadingCta")
-                      : tc("orderCta")}
+                    {isSubmitting || state.isLoading ? (
+                      <span className="flex items-center gap-2">
+                        <AsteriskSpinner />
+                        {t("loadingCta")}
+                      </span>
+                    ) : (
+                      tc("orderCta")
+                    )}
                   </button>
                 </div>
                 {isPromoOnlyCart && (

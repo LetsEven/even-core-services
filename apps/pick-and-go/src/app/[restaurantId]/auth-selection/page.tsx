@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Phone, User, ChevronDown, ArrowLeft } from "lucide-react";
+import AsteriskSpinner from "@/components/UI/AsteriskSpinner";
 import Flag from "react-world-flags";
 import { useTranslations } from "next-intl";
 import { useNavigation } from "@/hooks/useNavigation";
@@ -32,6 +33,8 @@ export default function AuthSelectionPage() {
     isAuthenticated,
     isLoading: isAuthLoading,
   } = useAuth();
+  // usePhoneAuth suelta loading antes de que termine la navegación a order-confirm
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const auth = usePhoneAuth({
     sendOtp: (fullPhone) => authService.sendPhoneOTP(fullPhone),
@@ -47,7 +50,10 @@ export default function AuthSelectionPage() {
       profile,
       skipIfComplete: true,
     },
-    onAuthenticated: () => navigateWithRestaurantId("/order-confirm", { replace: true }),
+    onAuthenticated: () => {
+      setIsLeaving(true);
+      navigateWithRestaurantId("/order-confirm", { replace: true });
+    },
   });
   const {
     step,
@@ -66,7 +72,7 @@ export default function AuthSelectionPage() {
     setAge: setNewAge,
     acceptedTerms,
     setAcceptedTerms,
-    loading,
+    loading: phoneAuthLoading,
     sendingCode,
     error,
     countdown,
@@ -76,6 +82,7 @@ export default function AuthSelectionPage() {
   const handleVerifyOTP = auth.verifyCode;
   const handleResendOTP = auth.resendCode;
   const handleSaveProfile = auth.submitProfile;
+  const loading = phoneAuthLoading || isLeaving;
   const selectedCountry =
     countries.find((c) => c.code === countryCode) ?? countries[0];
 
@@ -159,9 +166,9 @@ export default function AuthSelectionPage() {
       {/* Back Button */}
       <button
         onClick={goToPreviousStep}
-        disabled={step === "profile"}
+        disabled={step === "profile" || loading}
         className={`absolute top-4 md:top-6 lg:top-8 left-4 md:left-6 lg:left-8 p-2 md:p-3 text-white rounded-full transition-all active:bg-white/10 z-20 ${
-          step === "profile"
+          step === "profile" || loading
             ? "opacity-50 cursor-not-allowed"
             : "hover:bg-white/10"
         }`}
@@ -277,7 +284,14 @@ export default function AuthSelectionPage() {
                 disabled={loading || !phoneNumber || phoneNumber.length < 8}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3 rounded-full font-medium transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed"
               >
-                {loading ? t("sending") : t("sendCode")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("sending")}
+                  </span>
+                ) : (
+                  t("sendCode")
+                )}
               </button>
             </form>
           )}
@@ -343,7 +357,14 @@ export default function AuthSelectionPage() {
                 disabled={loading || !newFirstName || newAge === "" || !acceptedTerms}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3 rounded-full font-medium transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed mt-6"
               >
-                {loading ? t("saving") : t("continueCta")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("saving")}
+                  </span>
+                ) : (
+                  t("continueCta")
+                )}
               </button>
             </form>
           )}
@@ -369,11 +390,14 @@ export default function AuthSelectionPage() {
                 disabled={loading || sendingCode || otp.length !== 6}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3.5 rounded-full font-medium transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed active:scale-95"
               >
-                {sendingCode
-                  ? t("sending")
-                  : loading
-                    ? t("verifying")
-                    : t("verifyCode")}
+                {sendingCode || loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {sendingCode ? t("sending") : t("verifying")}
+                  </span>
+                ) : (
+                  t("verifyCode")
+                )}
               </button>
               <div className="text-center">
                 <button
@@ -395,7 +419,8 @@ export default function AuthSelectionPage() {
                 <button
                   type="button"
                   onClick={goToPreviousStep}
-                  className="text-sm text-white/80 hover:text-white underline"
+                  disabled={loading}
+                  className="text-sm text-white/80 hover:text-white underline disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {t("changeNumber")}
                 </button>

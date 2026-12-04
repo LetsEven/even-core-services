@@ -7,7 +7,14 @@ import { usePickAndGoContext } from "@/context/PickAndGoContext";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useRestaurant } from "@/context/RestaurantContext";
 import { useBranch } from "@/context/BranchContext";
-import { ChevronDown, X, Home, CircleAlert, Trash2 } from "lucide-react";
+import {
+  ChevronDown,
+  X,
+  Home,
+  CircleAlert,
+  Trash2,
+} from "lucide-react";
+import AsteriskSpinner from "@/components/UI/AsteriskSpinner";
 import { useTranslations } from "next-intl";
 import MenuHeaderDish from "@/components/headers/MenuHeaderDish";
 import RestaurantClosedModal from "@/components/RestaurantClosedModal";
@@ -135,6 +142,7 @@ export default function DishDetailPage() {
   } | null>(initialDishData);
   const [showOutOfStockModal, setShowOutOfStockModal] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const editingItem = editCartItemId
     ? cartState.items.find((ci) => ci.cartItemId === editCartItemId)
@@ -599,8 +607,9 @@ export default function DishDetailPage() {
       return;
     }
     const item = buildCartItem();
-    if (!item) return;
+    if (!item || isSubmitting) return;
     leavingRef.current = true;
+    setIsSubmitting(true);
     const ok = await updateItem(
       editCartItemId,
       item,
@@ -611,21 +620,26 @@ export default function DishDetailPage() {
       returnToCart();
     } else {
       leavingRef.current = false;
+      setIsSubmitting(false);
       setErrorMessage(t("errorUpdateCartItem"));
     }
   };
 
   const handleConfirmRemove = async () => {
-    if (!editCartItemId) return;
+    if (!editCartItemId || isSubmitting) return;
     leavingRef.current = true;
+    setIsSubmitting(true);
     setShowRemoveConfirm(false);
     await updateQuantity(editCartItemId, 0);
     returnToCart();
   };
 
   const handleAddToCartAndReturn = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     const success = await handleAddToCart();
     if (success) setTimeout(() => navigateWithRestaurantId("/menu"), 200);
+    else setIsSubmitting(false);
   };
 
   const handleRemoveFromCart = async (e: React.MouseEvent) => {
@@ -1308,12 +1322,13 @@ export default function DishDetailPage() {
             >
               <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
                 <button
+                  disabled={isSubmitting}
                   onClick={() =>
                     isEditMode && dishQuantity === 1
                       ? setShowRemoveConfirm(true)
                       : setDishQuantity((q) => Math.max(1, q - 1))
                   }
-                  className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform"
+                  className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   {isEditMode && dishQuantity === 1 ? (
                     <Trash2 className="size-5 md:size-6 text-danger-500" />
@@ -1325,7 +1340,10 @@ export default function DishDetailPage() {
                   {dishQuantity}
                 </span>
                 <button
-                  disabled={topeEdicion != null && dishQuantity >= topeEdicion}
+                  disabled={
+                    isSubmitting ||
+                    (topeEdicion != null && dishQuantity >= topeEdicion)
+                  }
                   onClick={() =>
                     setDishQuantity((q) =>
                       topeEdicion != null && q >= topeEdicion ? q : q + 1,
@@ -1341,15 +1359,20 @@ export default function DishDetailPage() {
                 onClick={
                   isEditMode ? handleUpdateAndReturn : handleAddToCartAndReturn
                 }
-                disabled={!isFormValid}
-                className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center ${
+                disabled={!isFormValid || isSubmitting}
+                className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
                   dishData?.isOutOfStock
                     ? "bg-tone-400 cursor-not-allowed opacity-60"
-                    : isFormValid
-                      ? "bg-even-grass active:scale-95 transition-transform"
-                      : "bg-tone-400 cursor-not-allowed opacity-60"
+                    : isSubmitting
+                      ? "bg-even-grass opacity-70 cursor-wait"
+                      : isFormValid
+                        ? "bg-even-grass active:scale-95 transition-transform"
+                        : "bg-tone-400 cursor-not-allowed opacity-60"
                 }`}
               >
+                {isSubmitting && (
+                  <AsteriskSpinner className="size-5 md:size-6" />
+                )}
                 <span className="text-base md:text-lg font-medium">
                   {dishData?.isOutOfStock
                     ? tc("productOutOfStock")
@@ -1493,7 +1516,8 @@ export default function DishDetailPage() {
                 </button>
                 <button
                   onClick={handleConfirmRemove}
-                  className="flex-1 bg-danger-500 text-white py-3 rounded-full text-base"
+                  disabled={isSubmitting}
+                  className="flex-1 bg-danger-500 text-white py-3 rounded-full text-base disabled:opacity-60"
                 >
                   {t("removeItemConfirm")}
                 </button>

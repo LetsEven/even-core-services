@@ -13,6 +13,7 @@ import { useAuth } from "@/context/AuthContext";
 import { authService } from "@/services/auth.service";
 import { useGuest, useIsGuest } from "@/context/GuestContext";
 import MenuHeaderBack from "@/components/headers/MenuHeaderBack";
+import AsteriskSpinner from "@/components/UI/AsteriskSpinner";
 import {
   HighDemandBanner,
   POSBlockedModal,
@@ -81,9 +82,11 @@ export default function CardSelectionPage() {
     updateOrderNotes,
     updateQuantity,
   } = useCart();
-  const { block: cartBlock, unavailableItems } = useCartAvailability(
-    cartState.items,
-  );
+  const {
+    block: cartBlock,
+    unavailableItems,
+    ready: availabilityReady,
+  } = useCartAvailability(cartState.items);
   const [showClosedModal, setShowClosedModal] = useState(false);
   const [showUnavailableModal, setShowUnavailableModal] = useState(false);
   const openCartBlockModal = () => {
@@ -132,6 +135,7 @@ export default function CardSelectionPage() {
     string | null
   >(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isGoingToAddCard, setIsGoingToAddCard] = useState(false);
   const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
@@ -868,6 +872,8 @@ export default function CardSelectionPage() {
   };
 
   const handleAddCard = (): void => {
+    if (isGoingToAddCard) return;
+    setIsGoingToAddCard(true);
     navigateWithRestaurantId(
       `/add-card?amount=${totalAmount}&baseAmount=${baseAmount}&scan=false`,
     );
@@ -915,6 +921,18 @@ export default function CardSelectionPage() {
 
   // Calcular si está bajo el mínimo usando el total con propina, comisiones, etc.
   const isUnderMinimum = totalAmount < MINIMUM_AMOUNT;
+
+  // POS, disponibilidad y descuento deciden si/cuánto se cobra: no pagar hasta tenerlos
+  const isCheckoutPending =
+    isLoadingAgentStatus ||
+    accountDiscountLoading ||
+    !availabilityReady ||
+    isGoingToAddCard;
+  const isPayDisabled =
+    isProcessing ||
+    isCheckoutPending ||
+    !selectedPaymentMethodId ||
+    isUnderMinimum;
 
   if (isLoadingInitial || isLoadingProvider) {
     return (
@@ -1356,9 +1374,14 @@ export default function CardSelectionPage() {
                 <div className="mb-2.5">
                   <button
                     onClick={handleAddCard}
-                    className="border border-black/50 flex justify-center items-center gap-1 w-full text-black py-3 rounded-full cursor-pointer transition-colors bg-surface hover:bg-tone-100"
+                    disabled={isGoingToAddCard || isProcessing}
+                    className="border border-black/50 flex justify-center items-center gap-1 w-full text-black py-3 rounded-full cursor-pointer transition-colors bg-surface hover:bg-tone-100 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Plus className="size-5" />
+                    {isGoingToAddCard ? (
+                      <AsteriskSpinner />
+                    ) : (
+                      <Plus className="size-5" />
+                    )}
                     {t("addPaymentMethodCta")}
                   </button>
                 </div>
@@ -1371,20 +1394,20 @@ export default function CardSelectionPage() {
         <div className="fixed bottom-0 left-0 right-0 bg-white mx-4 px-8 z-90 py-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
           <button
             onClick={handleInitiatePayment}
-            disabled={
-              isProcessing || !selectedPaymentMethodId || isUnderMinimum
-            }
+            disabled={isPayDisabled}
             className={`py-3 text-even-evergreen rounded-full cursor-pointer font-normal h-fit w-full flex items-center justify-center text-base active:scale-95 transition-transform ${
-              isProcessing || !selectedPaymentMethodId || isUnderMinimum
+              isPayDisabled
                 ? "bg-even-grass opacity-50 cursor-not-allowed px-10"
                 : "bg-even-grass px-10 animate-pulse-button"
             }`}
           >
             {isProcessing ? (
               <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <AsteriskSpinner />
                 <span>{t("processingCta")}</span>
               </div>
+            ) : isCheckoutPending ? (
+              <AsteriskSpinner />
             ) : !selectedPaymentMethodId ? (
               t("selectCardCta")
             ) : isUnderMinimum ? (

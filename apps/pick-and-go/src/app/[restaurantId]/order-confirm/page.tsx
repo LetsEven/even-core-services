@@ -7,6 +7,7 @@ import { useRestaurant } from "@/context/RestaurantContext";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import MenuHeaderBack from "@/components/headers/MenuHeaderBack";
+import AsteriskSpinner from "@/components/UI/AsteriskSpinner";
 import { X, ChevronRight, Loader2, CircleAlert } from "lucide-react";
 import { createPortal } from "react-dom";
 import { useBranch } from "@/context/BranchContext";
@@ -53,6 +54,7 @@ export default function OrderConfirmPage() {
   const [isCheckingAvailability, setIsCheckingAvailability] = useState(false);
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const calculateTipAmount = () => {
     if (customTip && parseFloat(customTip) > 0) {
@@ -156,6 +158,7 @@ export default function OrderConfirmPage() {
   };
 
   const handleContinue = () => {
+    if (isNavigating) return;
     if (branches.length > 1 && !selectedBranchNumber) {
       setShowBranchModal(true);
       return;
@@ -165,6 +168,7 @@ export default function OrderConfirmPage() {
     if (scheduledPickupTime) {
       qs.set("scheduledPickupTime", scheduledPickupTime);
     }
+    setIsNavigating(true);
     navigateWithRestaurantId(`/card-selection?${qs.toString()}`);
   };
 
@@ -294,6 +298,7 @@ export default function OrderConfirmPage() {
                   {TIP_PRESETS.map((percentage) => (
                     <button
                       key={percentage}
+                      disabled={isNavigating}
                       onClick={() => {
                         handleTipPercentage(percentage);
                         setShowCustomTipInput(false);
@@ -308,6 +313,7 @@ export default function OrderConfirmPage() {
                     </button>
                   ))}
                   <button
+                    disabled={isNavigating}
                     onClick={() => {
                       setShowCustomTipInput(true);
                       setTipPercentage(0);
@@ -380,14 +386,19 @@ export default function OrderConfirmPage() {
             <button
               onClick={handleContinue}
               disabled={
-                isUnderMinimum || (branches.length > 1 && !selectedBranchNumber)
+                isNavigating ||
+                isUnderMinimum ||
+                (branches.length > 1 && !selectedBranchNumber)
               }
-              className={`w-full text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 ${
-                isUnderMinimum || (branches.length > 1 && !selectedBranchNumber)
+              className={`w-full text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 flex items-center justify-center gap-2 ${
+                isNavigating ||
+                isUnderMinimum ||
+                (branches.length > 1 && !selectedBranchNumber)
                   ? "bg-even-grass opacity-50 cursor-not-allowed"
                   : "bg-even-grass animate-pulse-button"
               }`}
             >
+              {isNavigating && <AsteriskSpinner />}
               {branches.length > 1 && !selectedBranchNumber
                 ? tc("selectBranch")
                 : t("continueCta")}

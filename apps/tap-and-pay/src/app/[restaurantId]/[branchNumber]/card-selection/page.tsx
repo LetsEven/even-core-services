@@ -10,7 +10,10 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useGuest } from "@/app/context/GuestContext";
 import MenuHeader from "@/app/components/headers/MenuHeader";
 import OrderAnimation from "@/app/components/UI/OrderAnimation";
-import { paymentService } from "@/app/services/payment.service";
+import {
+  exigirAbonoAplicado,
+  paymentService,
+} from "@/app/services/payment.service";
 import { Plus, Trash2, Loader2, CircleAlert, X } from "lucide-react";
 import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { useMsiConfig } from "@/app/hooks/useMsiConfig";
@@ -538,6 +541,9 @@ export default function CardSelectionPage() {
       // Ejecutar el pago según el tipo (incluyendo tarjeta del sistema). A
       // partir de acá el cargo ya se concretó (chargeSucceeded=true) — un
       // error de aquí en adelante no puede tratarse como "no se cobró".
+      // Cada abono se revisa con exigirAbonoAplicado: si el backend no lo
+      // registró, se lanza y el catch muestra "se cobró pero no se registró"
+      // en lugar de "pago exitoso".
       if (paymentType === "select-items") {
         await paymentService.paySelectedDishes({
           dishIds: selectedItems,
@@ -554,7 +560,7 @@ export default function CardSelectionPage() {
           ecartpayOrderId: abonoEcartpayOrderId,
         });
       } else if (paymentType === "equal-shares") {
-        await paymentService.paySplitAmount({
+        const abono = await paymentService.paySplitAmount({
           orderId: state.order?.order_id ?? "",
           amount: baseAmount,
           tipAmount: tipAmount,
@@ -569,6 +575,7 @@ export default function CardSelectionPage() {
               : null,
           ecartpayOrderId: abonoEcartpayOrderId,
         });
+        exigirAbonoAplicado(abono);
       } else if (
         paymentType === "full-bill" ||
         paymentType === "choose-amount"
@@ -579,7 +586,7 @@ export default function CardSelectionPage() {
           throw new Error(t("errorInvalidPaymentAmount"));
         }
 
-        await paymentService.payOrderAmount({
+        const abono = await paymentService.payOrderAmount({
           orderId: state.order?.order_id ?? "",
           amount: baseAmount,
           tipAmount: tipAmount,
@@ -594,6 +601,7 @@ export default function CardSelectionPage() {
               : null,
           ecartpayOrderId: abonoEcartpayOrderId,
         });
+        exigirAbonoAplicado(abono);
       }
 
       // El pago quedó aplicado de verdad — recién aquí se limpia la clave de

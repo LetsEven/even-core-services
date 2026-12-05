@@ -335,7 +335,7 @@ function AddCardContent() {
               )}
 
               {/* Add Card Form */}
-              <div className="space-y-4">
+              <div className="space-y-4 ph-no-capture">
                 <div>
                   <label className="block text-sm text-tone-700 mb-2">
                     {t("fullNameLabel")}

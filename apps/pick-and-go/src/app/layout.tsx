@@ -15,6 +15,7 @@ import { UserDataProvider } from "@/context/userDataContext";
 import { PaymentProvider } from "@/context/PaymentContext";
 import { PepperProvider } from "@/context/PepperContext";
 import AuthCartSync from "@/components/AuthCartSync";
+import AnalyticsSync from "@/components/AnalyticsSync";
 import TermsUpdateToast from "@/components/TermsUpdateToast";
 import EnvBadge from "@/components/EnvBadge";
 import Script from "next/script";
@@ -62,6 +63,7 @@ export default async function RootLayout({
                 <RestaurantProvider>
                   <CartProvider>
                     <AuthCartSync />
+                    <AnalyticsSync />
                     <PepperProvider>
                       <PickAndGoProvider>
                         <PaymentProvider>

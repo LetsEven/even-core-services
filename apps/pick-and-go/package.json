@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@even/analytics": "*",
     "@even/api-client": "*",
     "@even/auth": "*",
     "@even/cart": "*",

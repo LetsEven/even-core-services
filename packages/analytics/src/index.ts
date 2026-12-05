@@ -51,7 +51,7 @@ export function initAnalytics({ service, appSource, key = process.env.NEXT_PUBLI
     bootstrap: guestId ? { distinctID: guestId } : undefined,
     api_host: POSTHOG_PROXY_PATH,
     ui_host: posthogUiHost(),
-    defaults: "2025-05-24",
+    defaults: "2026-01-30",
     person_profiles: "identified_only",
     cross_subdomain_cookie: true,
     capture_exceptions: true,

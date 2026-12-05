@@ -1,0 +1,26 @@
+{
+  "name": "@even/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "description": "PostHog de las apps de comensal: error tracking, session replay, personas (comensal) y grupos (restaurante/sucursal).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./next": "./src/next.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "posthog-js": "1.457.10"
+  },
+  "devDependencies": {
+    "@even/eslint-config": "*",
+    "@even/tsconfig": "*",
+    "eslint": "^9",
+    "typescript": "^5.9.3",
+    "vitest": "^5.0.4"
+  }
+}

@@ -35,6 +35,8 @@ async function payDishOrder(params: {
   guestName?: string | null;
   tipAmount?: number;
   paymentSource?: string | null;
+  // Piezas a pagar de un platillo con cantidad mayor a 1 (Elige lo tuyo)
+  quantity?: number;
   // Cargo de EcartPay que respalda el abono (even-backend #542); el backend lo verifica.
   ecartpayOrderId?: string | null;
 }): Promise<ApiResponse<unknown>> {
@@ -47,6 +49,7 @@ async function payDishOrder(params: {
       guestName: params.guestName,
       tipAmount: params.tipAmount ?? 0,
       paymentSource: params.paymentSource ?? null,
+      ...(params.quantity ? { quantity: params.quantity } : {}),
       ecartpay_order_id: params.ecartpayOrderId ?? undefined,
     }),
   });
@@ -55,6 +58,7 @@ async function payDishOrder(params: {
 // Pagar platillos seleccionados (itera sobre cada uno)
 async function paySelectedDishes(params: {
   dishIds: string[];
+  quantities?: Record<string, number>;
   paymentMethodId: string | null;
   userId?: string;
   guestId?: string | null;
@@ -75,6 +79,7 @@ async function paySelectedDishes(params: {
         guestName: params.guestName,
         tipAmount: i === 0 ? (params.tipAmount ?? 0) : 0,
         paymentSource: params.paymentSource ?? null,
+        quantity: params.quantities?.[dishId],
         ecartpayOrderId: params.ecartpayOrderId,
       });
     } catch (error) {

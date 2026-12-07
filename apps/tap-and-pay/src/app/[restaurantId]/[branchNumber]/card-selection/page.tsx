@@ -29,6 +29,7 @@ import {
   useWalletPayments,
 } from "@even/payments/react";
 import { calculateCommissions } from "@/app/utils/commissionCalculator";
+import { decodeSelection, selectedDishes } from "@/app/utils/itemSelection";
 
 export default function CardSelectionPage() {
   const t = useTranslations("CardSelectionPage");
@@ -98,6 +99,9 @@ export default function CardSelectionPage() {
     string | null
   >(null);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
+  const [selectedQuantities, setSelectedQuantities] = useState<
+    Record<string, number>
+  >({});
   const [isProcessing, setIsProcessing] = useState(false);
   const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
   const [showPaymentAnimation, setShowPaymentAnimation] = useState(false);
@@ -168,9 +172,9 @@ export default function CardSelectionPage() {
     }
 
     if (paymentType === "select-items" && selectedItemsParam) {
-      setSelectedItems(
-        selectedItemsParam.split(",").filter((item) => item.trim() !== ""),
-      );
+      const seleccion = decodeSelection(selectedItemsParam);
+      setSelectedItems(seleccion.ids);
+      setSelectedQuantities(seleccion.quantities);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- con `name` sobrescribiría lo que el comensal escribe
   }, [profile, paymentType, selectedItemsParam]);
@@ -323,6 +327,8 @@ export default function CardSelectionPage() {
         payment_type: paymentType,
         selected_item_ids:
           paymentType === "select-items" ? selectedItems : undefined,
+        selected_item_quantities:
+          paymentType === "select-items" ? selectedQuantities : undefined,
       },
     }),
     apple: { detection: "once", label: "Even" },
@@ -464,6 +470,8 @@ export default function CardSelectionPage() {
               payment_type: paymentType,
               selected_item_ids:
                 paymentType === "select-items" ? selectedItems : undefined,
+              selected_item_quantities:
+                paymentType === "select-items" ? selectedQuantities : undefined,
             },
             // Nombre del recibo que el backend registra al confirmar el cobro
             payerName: displayName,
@@ -541,6 +549,7 @@ export default function CardSelectionPage() {
       if (paymentType === "select-items") {
         await paymentService.paySelectedDishes({
           dishIds: selectedItems,
+          quantities: selectedQuantities,
           paymentMethodId: realPaymentMethodId,
           userId: user?.id,
           guestId: !user?.id ? currentGuestId : null,
@@ -633,7 +642,7 @@ export default function CardSelectionPage() {
             : selectedMethod?.cardBrand,
         items:
           paymentType === "select-items"
-            ? unpaidDishes.filter((d) => selectedItems.includes(d.id))
+            ? selectedDishes(unpaidDishes, selectedItems, selectedQuantities)
             : unpaidDishes,
         selectedItems:
           paymentType === "select-items" ? selectedItems : undefined,
@@ -879,7 +888,7 @@ export default function CardSelectionPage() {
           userName={profile?.firstName || name}
           orderedItems={
             paymentType === "select-items"
-              ? unpaidDishes.filter((d) => selectedItems.includes(d.id))
+              ? selectedDishes(unpaidDishes, selectedItems, selectedQuantities)
               : unpaidDishes
           }
           orderId={confirmedPaymentId}

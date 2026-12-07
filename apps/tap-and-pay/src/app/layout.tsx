@@ -10,6 +10,7 @@ import TermsUpdateToast from "@/app/components/TermsUpdateToast";
 import { RestaurantProvider } from "@/app/context/RestaurantContext";
 import { TableProvider } from "@/app/context/TableContext";
 import { PaymentProvider } from "@/app/context/PaymentContext";
+import { CartProvider } from "@/app/context/CartContext";
 import { GuestProvider } from "./context/GuestContext";
 import { SocketProvider } from "./context/SocketContext";
 import Script from "next/script";
@@ -56,7 +57,9 @@ export default async function RootLayout({
               <RestaurantProvider>
                 <SocketProvider>
                   <TableProvider>
-                    <PaymentProvider>{children}</PaymentProvider>
+                    <PaymentProvider>
+                      <CartProvider>{children}</CartProvider>
+                    </PaymentProvider>
                   </TableProvider>
                 </SocketProvider>
               </RestaurantProvider>

@@ -65,6 +65,12 @@ export interface ProcessPaymentRequest {
   id_table_order?: string | null;
   payment_type?: string;
   selected_item_ids?: string[];
+  // Tap & Pay "Elige lo tuyo": piezas elegidas de un platillo (id → piezas).
+  selected_item_quantities?: Record<string, number>;
+  // Tap & Pay "+ Ordenar": cuenta de la mesa (o mesa sin cuenta) que el
+  // backend valida antes del cargo. Opcionales: solo los manda el carrito.
+  id_tap_pay_cart_account?: string;
+  tap_pay_cart_table?: { branch_number: number; table_number: string };
   // Tap & Pay: nombre del recibo que el backend registra al confirmar el cobro.
   payerName?: string;
   // Idempotencia de cobro. Ambos opcionales — sin ellos,
@@ -108,6 +114,8 @@ export interface WalletOrderRequest {
   id_retail_order?: string;
   payment_type?: string;
   selected_item_ids?: string[];
+  // Tap & Pay "Elige lo tuyo": piezas elegidas de un platillo (id → piezas).
+  selected_item_quantities?: Record<string, number>;
 }
 
 export type PaymentIntentStatus =

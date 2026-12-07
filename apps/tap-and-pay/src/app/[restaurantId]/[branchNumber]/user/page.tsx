@@ -2,7 +2,8 @@
 
 import { useRef, useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
+import { pathAfterAuth } from "@/app/utils/authReturn";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
 import TermsCheckbox from "@/app/components/TermsCheckbox";
 import { registerGuestWithTerms } from "@/app/services/guestRegistration.service";
@@ -19,6 +20,7 @@ export default function UserPage() {
 
   const tTerms = useTranslations("Terms");
   const params = useParams();
+  const searchParams = useSearchParams();
   const [userName, setUserName] = useState("");
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState("");
@@ -98,11 +100,11 @@ export default function UserPage() {
         } else {
           console.error("❌ No hay order_id disponible");
         }
-        navigateWithTable("/payment-options");
+        navigateWithTable(pathAfterAuth(searchParams));
       } catch (error) {
         console.error("❌ Error submitting order:", error);
         // Si hay error, ocultar la animación y continuar con navegación
-        navigateWithTable("/payment-options");
+        navigateWithTable(pathAfterAuth(searchParams));
       } finally {
         setIsSubmitting(false);
       }

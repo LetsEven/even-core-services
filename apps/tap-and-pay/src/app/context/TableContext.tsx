@@ -191,7 +191,7 @@ export function TableProvider({ children }: { children: ReactNode }) {
   }, [state.tableNumber, params?.restaurantId, params?.branchNumber]);
 
   // Cargar todos los datos de la mesa
-  const loadTableData = useCallback(async () => {
+  const cargarMesa = useCallback(async () => {
     if (!state.tableNumber || !params?.restaurantId || !params?.branchNumber) {
       return;
     }
@@ -267,6 +267,29 @@ export function TableProvider({ children }: { children: ReactNode }) {
       }));
     }
   }, [state.tableNumber, params?.restaurantId, params?.branchNumber]);
+
+  // Sync con SR + avisos del socket llegan juntos: se reusa la carga en curso
+  // y, si la pidieron ya avanzada, se repite una sola vez al terminar.
+  const cargaEnCursoRef = useRef<{ promesa: Promise<void>; desde: number } | null>(null);
+  const repetirCargaRef = useRef(false);
+  const loadTableData = useCallback((): Promise<void> => {
+    const enCurso = cargaEnCursoRef.current;
+    if (enCurso) {
+      if (Date.now() - enCurso.desde > 500) repetirCargaRef.current = true;
+      return enCurso.promesa;
+    }
+    const correr = async () => {
+      do {
+        repetirCargaRef.current = false;
+        await cargarMesa();
+      } while (repetirCargaRef.current);
+    };
+    const promesa = correr().finally(() => {
+      cargaEnCursoRef.current = null;
+    });
+    cargaEnCursoRef.current = { promesa, desde: Date.now() };
+    return promesa;
+  }, [cargarMesa]);
 
   // Actualizar ref para que los handlers de socket puedan acceder
   loadTableDataRef.current = loadTableData;

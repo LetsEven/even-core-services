@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Phone, ChevronDown, User } from "lucide-react";
 import Flag from "react-world-flags";
 import { useTranslations } from "next-intl";
@@ -12,6 +12,7 @@ import { orderService } from "@/app/services/order.service";
 import { useAuth } from "@/app/context/AuthContext";
 import TermsCheckbox from "@/app/components/TermsCheckbox";
 import { useTable } from "@/app/context/TableContext";
+import { authReturnQuery, pathAfterAuth } from "@/app/utils/authReturn";
 import {
   COUNTRIES,
   formatPhoneNumber,
@@ -25,6 +26,7 @@ export default function AuthSelectionPage() {
   const t = useTranslations("Auth");
   const tp = useTranslations("AuthSelectionPage");
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { navigateWithTable } = useTableNavigation();
   const {
     user,
@@ -83,7 +85,7 @@ export default function AuthSelectionPage() {
         );
         await loadActiveUsers();
       }
-      navigateWithTable("/payment-options", true);
+      navigateWithTable(pathAfterAuth(searchParams), true);
     },
   });
   const {
@@ -302,7 +304,7 @@ export default function AuthSelectionPage() {
               {/* Guest link */}
               <div className="text-center pt-1">
                 <button
-                  onClick={() => navigateWithTable("/user")}
+                  onClick={() => navigateWithTable(`/user${authReturnQuery(searchParams)}`)}
                   className="text-white/70 hover:text-white text-sm underline underline-offset-2 transition-colors"
                 >
                   {t("continueAsGuest")}

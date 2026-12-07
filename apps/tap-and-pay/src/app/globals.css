@@ -106,6 +106,45 @@
     content: "";
     @apply absolute inset-0 m-auto w-1.5 h-1.5 bg-white rounded-full;
   }
+
+  /* Portado de Tap Order & Pay (opciones del platillo) */
+  .mycheckbox {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    background-color: #f3f4f6;
+    border: 1px solid #d1d5db;
+    border-radius: 9999px !important;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+
+  .mycheckbox:checked {
+    background-color: #82E657;
+    border-color: #82E657;
+  }
+
+  .mycheckbox:checked::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 5px;
+    height: 9px;
+    border: solid #023828;
+    border-width: 0 2.5px 2.5px 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  .mycheckbox:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 }
 
 /* Fix para inputs en Safari/iOS - evita deformación y zoom */
@@ -142,5 +181,47 @@ select {
   .animate-slide-up,
   .animate-logo-fade-in {
     animation: none;
+  }
+}
+
+/* Menú de pedidos (portado de Tap Order & Pay) */
+@media (max-width: 768px) {
+  .banner-mobile {
+    background-size: contain !important;
+    background-position: center top !important;
+    background-color: #f8f9fa;
+  }
+}
+
+@keyframes qty-pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-qty-pop {
+  animation: qty-pop 0.25s ease-out;
+}
+
+.brand-evergreen {
+  background-color: #023828;
+}
+
+@keyframes unit-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

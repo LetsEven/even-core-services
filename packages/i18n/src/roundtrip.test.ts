@@ -38,6 +38,8 @@ const CAMBIOS_INTENCIONALES: Record<string, Record<string, Record<string, Record
     TipSelectionPage: { splitTitle: { es: "Divide la cuenta", en: "Split the bill" } },
     // even-tap-and-pay#61: los resúmenes de la cuenta llevan dos puntos.
     PaymentOptionsPage: { totalTable: { es: "Total mesa {table}:", en: "Table {table} total:" } },
+    // even-tap-and-pay#60: la cuenta de la mesa se simplificó; el cómo pagar vive en el botón.
+    OrderPage: { subtitle: { es: "Tu cuenta", en: "Your bill" } },
   },
 };
 

@@ -491,7 +491,7 @@ export default function PaymentSuccessPage() {
                 restaurantId={parseInt(restaurantId as string, 10)}
                 walletCardService={walletCardService}
                 pagoId={
-                  paymentDetails?.transactionId || paymentDetails?.paymentId
+                  paymentDetails?.transactionId || paymentDetails?.paymentId || paymentId
                 }
               />
 

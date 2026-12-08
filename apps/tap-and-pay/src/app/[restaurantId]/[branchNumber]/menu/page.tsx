@@ -58,7 +58,7 @@ export default function MenuPage() {
   }, [ready, account?.order_id]);
 
   if (!ready || !restaurant || menu === null)
-    return <MenuSkeleton showImages={restaurant?.menu_show_images !== false} />;
+    return <MenuSkeleton restaurant={restaurant} />;
 
   return (
     <MenuView

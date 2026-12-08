@@ -30,7 +30,11 @@ export default function TipSelectionPage() {
   const searchParams = useSearchParams();
   const params = useParams();
   const { state, setTableNumber, loadTableData } = useTable();
-  const { tableNumber, navigateWithTable } = useTableNavigation();
+  const { tableNumber, navigateWithTable, prefetchWithTable } = useTableNavigation();
+  // El siguiente paso se precarga para que abra al instante
+  useEffect(() => {
+    prefetchWithTable("/card-selection");
+  }, [prefetchWithTable]);
   const { setParams, params: restaurantParams, restaurant } = useRestaurant();
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
 
@@ -45,7 +49,8 @@ export default function TipSelectionPage() {
   const [equalPeople, setEqualPeople] = useState("2");
   const [splitStatus, setSplitStatus] = useState<any>(null);
   const [showTotalModal, setShowTotalModal] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  // Viniendo de la cuenta, la orden ya está cargada: sin skeleton
+  const [isLoading, setIsLoading] = useState(() => !state.order?.items?.length);
   const [showCustomTipInput, setShowCustomTipInput] = useState(false);
   // Elegir monto: se topó en el máximo (lo restante)
   const [amountOverMax, setAmountOverMax] = useState(false);
@@ -112,8 +117,8 @@ export default function TipSelectionPage() {
           await loadSplitStatus();
           setIsLoading(false);
         } else {
-          await loadSplitStatus();
           setIsLoading(false);
+          void loadSplitStatus();
         }
       }
     };
@@ -337,20 +342,14 @@ export default function TipSelectionPage() {
       <div className="min-h-dvh bg-even-evergreen flex flex-col">
         <MenuHeader />
 
+        <div className="px-6 md:px-10 pt-2 flex flex-col gap-3 animate-pulse">
+          <div className="h-4 w-16 rounded-full bg-white/20" />
+          <div className="h-7 w-48 rounded-full bg-white/20" />
+          <div className="h-16 w-56 rounded-2xl bg-white/20 mt-24" />
+        </div>
         <div className="w-full flex-1 flex flex-col justify-end">
           <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center">
             <div className="flex flex-col relative px-4 md:px-6 lg:px-8 w-full">
-              <div className="left-4 right-4 bg-even-evergreen rounded-t-4xl translate-y-7 z-0">
-                <div className="py-6 md:py-8 lg:py-10 px-8 md:px-10 lg:px-12 flex flex-col justify-center">
-                  <h1 className="text-mist text-xl md:text-2xl lg:text-3xl font-medium">
-                    {tc("tableLabel", { table: tableNumber ?? "" })}
-                  </h1>
-                  <h1 className="font-medium text-white text-3xl md:text-4xl lg:text-5xl leading-7 md:leading-9 lg:leading-tight mt-2 md:mt-3 mb-6 md:mb-8">
-                    {t("subtitle")}
-                  </h1>
-                </div>
-              </div>
-
               <div className="bg-white rounded-t-4xl relative z-10 flex flex-col pt-5 md:pt-6 lg:pt-8 pb-4 md:pb-5">
                 <div className="space-y-3 md:space-y-4 lg:space-y-5 px-8 md:px-10 lg:px-12 animate-pulse">
                   <div className="space-y-2">

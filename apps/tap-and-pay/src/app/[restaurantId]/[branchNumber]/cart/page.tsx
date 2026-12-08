@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Minus, Plus, ShoppingBag } from "lucide-react";
 import MenuHeaderBack from "@/app/components/headers/MenuHeaderBack";
-import Loader from "@/app/components/UI/Loader";
+import { CartSkeleton } from "@/app/components/UI/Skeletons";
 import { ItemCustomizations } from "@even/ui/diner";
 import { useOrderingAccess } from "@/app/hooks/useOrderingAccess";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
@@ -21,10 +21,14 @@ export default function CartPage() {
   const t = useTranslations("Ordering");
   const tc = useTranslations("Common");
   const { ready, restaurant, tableNumber } = useOrderingAccess();
-  const { navigateWithTable } = useTableNavigation();
+  const { navigateWithTable, prefetchWithTable } = useTableNavigation();
+  // El siguiente paso se precarga para que abra al instante
+  useEffect(() => {
+    prefetchWithTable("/order-confirm");
+  }, [prefetchWithTable]);
   const { isAuthenticated, profile } = useAuth();
   const { guestName } = useGuest();
-  const { items, totalItems, setQuantity, orderNotes, setOrderNotes, updateOrderNotes, isLoading } = useCart();
+  const { items, totalItems, setQuantity, orderNotes, setOrderNotes, updateOrderNotes, isLoading, hasLoaded } = useCart();
   const [notesOpen, setNotesOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const showImages = restaurant?.menu_show_images !== false;
@@ -42,7 +46,7 @@ export default function CartPage() {
   );
   const bajoMinimo = items.length > 0 && cartDisplayTotal < MINIMO_CARRITO;
 
-  if (!ready) return <Loader />;
+  if (!ready || !hasLoaded) return <CartSkeleton header={<MenuHeaderBack />} showImages={showImages} />;
 
   const deshabilitado = isLoading || isPromoOnlyCart || bajoMinimo;
 

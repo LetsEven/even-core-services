@@ -12,6 +12,7 @@ import {
 import { useTranslations } from "next-intl";
 import { ReceiptText, Search, ShoppingCart, UserCircle } from "lucide-react";
 import MenuCategory from "./MenuCategory";
+import AccountSheet, { useAccountSheet } from "@/app/components/AccountSheet";
 import ReorderModal, { useReorderables, type TableDish } from "./ReorderModal";
 import { useAuth } from "@/app/context/AuthContext";
 import { useCart } from "@/app/context/CartContext";
@@ -57,11 +58,14 @@ export default function MenuView({ restaurant, menu, tableNumber, tableDishes }:
   const tc = useTranslations("Common");
   const { profile } = useAuth();
   const { totalItems } = useCart();
-  const { navigateWithTable } = useTableNavigation();
+  const { navigateWithTable, prefetchWithTable } = useTableNavigation();
+  // El siguiente paso se precarga para que abra al instante
+  useEffect(() => {
+    prefetchWithTable("/cart");
+  }, [prefetchWithTable]);
   const showImages = restaurant.menu_show_images !== false;
   const [showReorder, setShowReorder] = useState(false);
-  // El panel de cuenta vive en /order (como el avatar de FlexBill, que lo abre)
-  const openAccount = () => navigateWithTable("/order?dashboard=profile");
+  const account = useAccountSheet();
   const reorderables = useReorderables(tableDishes, menu);
 
   const [filter, setFilter] = useState(TODO);
@@ -179,7 +183,7 @@ export default function MenuView({ restaurant, menu, tableNumber, tableDishes }:
           <div className="mt-6 md:mt-8 flex items-start justify-between w-full">
             <button
               type="button"
-              onClick={openAccount}
+              onClick={account.open}
               className="bg-white rounded-full shadow-sm hover:bg-tone-50 transition-all active:scale-95 size-9 md:size-10 lg:size-12 overflow-hidden flex items-center justify-center"
             >
               <UserAvatar />
@@ -316,7 +320,7 @@ export default function MenuView({ restaurant, menu, tableNumber, tableDishes }:
           </div>
           <button
             type="button"
-            onClick={openAccount}
+            onClick={account.open}
             className="size-11 md:size-12 rounded-full overflow-hidden flex items-center justify-center bg-white/60 border border-tone-200 hover:bg-white transition-colors active:scale-95"
           >
             <UserAvatar iconSize="size-6 md:size-7" textSize="text-base md:text-lg" />
@@ -337,6 +341,7 @@ export default function MenuView({ restaurant, menu, tableNumber, tableDishes }:
           </div>
         </div>
       </div>
+      {account.isOpen && <AccountSheet initialTab={account.tab} onClose={account.close} />}
       <ReorderModal
         isOpen={showReorder}
         onClose={() => setShowReorder(false)}

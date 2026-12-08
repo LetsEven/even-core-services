@@ -27,7 +27,8 @@ export default function CardsTab() {
     const url = new URL(window.location.href);
     url.searchParams.set("dashboard", "cards");
     window.history.replaceState(window.history.state, "", url);
-    navigateWithTable("/add-card?returnTo=cards");
+    const from = url.pathname.endsWith("/menu") ? "&from=menu" : "";
+    navigateWithTable(`/add-card?returnTo=cards${from}`);
   };
 
   const handleSetDefault = async (paymentMethodId: string) => {

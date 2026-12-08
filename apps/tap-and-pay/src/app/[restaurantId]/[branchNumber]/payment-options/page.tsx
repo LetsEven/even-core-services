@@ -15,10 +15,15 @@ export default function PaymentOptionsPage() {
   const searchParams = useSearchParams();
   const params = useParams();
   const { state, setTableNumber, loadTableData, loadActiveUsers } = useTable();
-  const { tableNumber, navigateWithTable } = useTableNavigation();
+  const { tableNumber, navigateWithTable, prefetchWithTable } = useTableNavigation();
+  // El siguiente paso se precarga para que abra al instante
+  useEffect(() => {
+    prefetchWithTable("/tip-selection");
+  }, [prefetchWithTable]);
   const { setParams, params: restaurantParams } = useRestaurant();
 
-  const [isLoading, setIsLoading] = useState(true);
+  // Viniendo de la cuenta, la orden ya está cargada: sin skeleton
+  const [isLoading, setIsLoading] = useState(() => !state.order?.items?.length);
 
   // Establecer restaurantId y branchNumber desde los path params
   useEffect(() => {
@@ -68,8 +73,8 @@ export default function PaymentOptionsPage() {
           setIsLoading(false);
         } else {
           // Ya hay datos completos, solo recargar activeUsers
-          await loadActiveUsers();
           setIsLoading(false);
+          void loadActiveUsers();
         }
       }
     };

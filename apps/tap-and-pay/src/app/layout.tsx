@@ -11,6 +11,7 @@ import { RestaurantProvider } from "@/app/context/RestaurantContext";
 import { TableProvider } from "@/app/context/TableContext";
 import { PaymentProvider } from "@/app/context/PaymentContext";
 import { GuestProvider } from "./context/GuestContext";
+import AnalyticsSync from "@/app/components/AnalyticsSync";
 import { SocketProvider } from "./context/SocketContext";
 import Script from "next/script";
 
@@ -54,6 +55,7 @@ export default async function RootLayout({
             <TermsUpdateToast />
             <GuestProvider>
               <RestaurantProvider>
+                <AnalyticsSync />
                 <SocketProvider>
                   <TableProvider>
                     <PaymentProvider>{children}</PaymentProvider>

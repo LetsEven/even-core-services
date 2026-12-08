@@ -15,8 +15,8 @@ import { clearCachedWalletOrder, getOrCreateWalletOrderId } from "../wallet-orde
 const ECARTPAY_SDK_SRC = "https://pay.ecart.com/sdk/pay.js";
 /** Espera máxima al SDK de wallets antes de darlo por no disponible. */
 const SDK_WAIT_MS = 8000;
-/** Margen para que el SDK marque "ready" (el botón tarda en pintarse). */
-const READY_DELAY_MS = 2800;
+/** Respaldo si el botón nunca aparece en su contenedor. */
+const READY_FALLBACK_MS = 2800;
 const APPLE_DETECTION_INTERVAL_MS = 300;
 const APPLE_DETECTION_MAX_ATTEMPTS = 10; // ~3 s para que un navegador in-app inyecte ApplePaySession
 const GOOGLE_3DS_POLL_MS = 3000;
@@ -170,6 +170,27 @@ function waitForWalletSdk(name: "ApplePay" | "GooglePay"): Promise<WalletSdk | n
       }
     }, 100);
   });
+}
+
+/** Marca listo en cuanto el SDK pinta el botón en `container` (o al vencer el respaldo). */
+function whenButtonRendered(container: string, done: () => void): void {
+  let finished = false;
+  let observer: MutationObserver | null = null;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    observer?.disconnect();
+    clearTimeout(fallback);
+    requestAnimationFrame(() => requestAnimationFrame(done));
+  };
+  const fallback = setTimeout(finish, READY_FALLBACK_MS);
+  const el = document.querySelector(container);
+  if (!el) return;
+  if (el.childElementCount > 0) return finish();
+  observer = new MutationObserver(() => {
+    if (el.childElementCount > 0) finish();
+  });
+  observer.observe(el, { childList: true });
 }
 
 function extractOrderId(result: unknown): string | null {
@@ -352,10 +373,10 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
         }
 
         const markReady = () =>
-          setTimeout(() => {
+          whenButtonRendered("#apple-pay-container", () => {
             applePayReadyRef.current = true;
             setApplePayReady(true);
-          }, READY_DELAY_MS);
+          });
 
         applePaySDK.on("ready", markReady);
         applePaySDK.on("unavailable", () => setApplePayUnavailable(true));
@@ -448,10 +469,10 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
         }
 
         const markReady = () =>
-          setTimeout(() => {
+          whenButtonRendered("#google-pay-container", () => {
             googlePayReadyRef.current = true;
             setGooglePayReady(true);
-          }, READY_DELAY_MS);
+          });
 
         googlePaySDK.on("ready", markReady);
         googlePaySDK.on("unavailable", () => setGooglePayUnavailable(true));

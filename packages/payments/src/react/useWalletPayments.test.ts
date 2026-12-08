@@ -161,6 +161,19 @@ describe("useWalletPayments: órdenes", () => {
     ua.mockRestore();
   });
 
+  it("el botón queda listo en cuanto el SDK lo pinta, sin esperar el respaldo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    document.body.innerHTML = '<div id="apple-pay-container"></div>';
+    const { opts } = setup({ google: { disabled: true } });
+    const { result } = renderHook(() => useWalletPayments(opts));
+    await waitFor(() => expect(apple.render).toHaveBeenCalled());
+    act(() => void apple.handlers.ready());
+    await act(async () => void vi.advanceTimersByTime(100));
+    expect(result.current.applePayReady).toBe(false);
+    document.getElementById("apple-pay-container")!.appendChild(document.createElement("button"));
+    await waitFor(() => expect(result.current.applePayReady).toBe(true), { timeout: 500 });
+  });
+
   it("apple.disabled / google.disabled no piden orden", async () => {
     const { opts, paymentService } = setup({ apple: { disabled: true }, google: { disabled: true } });
     const { result } = renderHook(() => useWalletPayments(opts));

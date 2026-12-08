@@ -10,7 +10,10 @@ import { useAuth } from "@/app/context/AuthContext";
 import { useGuest } from "@/app/context/GuestContext";
 import MenuHeader from "@/app/components/headers/MenuHeader";
 import OrderAnimation from "@/app/components/UI/OrderAnimation";
-import { paymentService } from "@/app/services/payment.service";
+import {
+  ensurePaymentApplied,
+  paymentService,
+} from "@/app/services/payment.service";
 import { Plus, Trash2, Loader2, CircleAlert, X } from "lucide-react";
 import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { useMsiConfig } from "@/app/hooks/useMsiConfig";
@@ -563,7 +566,7 @@ export default function CardSelectionPage() {
           ecartpayOrderId: abonoEcartpayOrderId,
         });
       } else if (paymentType === "equal-shares") {
-        await paymentService.paySplitAmount({
+        const payment = await paymentService.paySplitAmount({
           orderId: state.order?.order_id ?? "",
           amount: baseAmount,
           tipAmount: tipAmount,
@@ -578,6 +581,7 @@ export default function CardSelectionPage() {
               : null,
           ecartpayOrderId: abonoEcartpayOrderId,
         });
+        ensurePaymentApplied(payment);
       } else if (
         paymentType === "full-bill" ||
         paymentType === "choose-amount"
@@ -588,7 +592,7 @@ export default function CardSelectionPage() {
           throw new Error(t("errorInvalidPaymentAmount"));
         }
 
-        await paymentService.payOrderAmount({
+        const payment = await paymentService.payOrderAmount({
           orderId: state.order?.order_id ?? "",
           amount: baseAmount,
           tipAmount: tipAmount,
@@ -603,6 +607,7 @@ export default function CardSelectionPage() {
               : null,
           ecartpayOrderId: abonoEcartpayOrderId,
         });
+        ensurePaymentApplied(payment);
       }
 
       // El pago quedó aplicado de verdad — recién aquí se limpia la clave de

@@ -24,6 +24,25 @@ function request<T>(
   return requestWithAuth<T>(endpoint, options);
 }
 
+// El backend ya había aplicado este cargo a la cuenta (even-backend #542): pasa
+// cuando el abono se guardó pero la respuesta no llegó y la app reintenta.
+const CHARGE_ALREADY_APPLIED = "charge_already_applied";
+
+/**
+ * Los abonos (`/tap-pay/.../pay`, `/pay-amount`, `/pay-split`) responden
+ * `{ success: false }` en vez de lanzar. Esto los vuelve error para que la
+ * pantalla no muestre "pago exitoso" si el abono no quedó registrado; un 409
+ * `charge_already_applied` cuenta como éxito (even-tap-and-pay#64).
+ */
+export function ensurePaymentApplied(result: ApiResponse<unknown>): void {
+  if (result.success) return;
+  const code = result.code ?? result.error?.code;
+  if (code === CHARGE_ALREADY_APPLIED) return;
+  throw new Error(
+    result.error?.message || result.message || "No se pudo registrar el pago",
+  );
+}
+
 // Endpoints de /tap-pay propios de esta app; el resto vive en @even/payments.
 
 // Pagar un platillo individual
@@ -71,7 +90,7 @@ async function paySelectedDishes(params: {
   for (const [i, dishId] of params.dishIds.entries()) {
     try {
       // Cada platillo es un pago aparte en el POS: la propina va solo en el primero
-      await payDishOrder({
+      const result = await payDishOrder({
         dishId,
         paymentMethodId: params.paymentMethodId,
         userId: params.userId,
@@ -82,6 +101,8 @@ async function paySelectedDishes(params: {
         quantity: params.quantities?.[dishId],
         ecartpayOrderId: params.ecartpayOrderId,
       });
+      // Un platillo que falla corta el ciclo; uno ya abonado (409) se da por hecho
+      ensurePaymentApplied(result);
     } catch (error) {
       console.error(`Error paying dish ${dishId}:`, error);
       throw error;

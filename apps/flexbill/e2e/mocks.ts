@@ -132,6 +132,8 @@ export async function mockFlexBillApi(page: Page, { walletOrder, payments }: Fle
       { hasIntegration: false, isActive: false, requiresAgent: false },
     ],
     // Carrito de pedidos a la mesa: vacío (Flex Bill cobra la cuenta, no el carrito).
+    // Sin topes por carrito (#173)
+    ["GET", /^\/cart\/purchase-limits$/, { success: true, data: [] }],
     ["GET", /^\/cart$/, { success: true, data: { cart_id: null, items: [], total_items: 0, total_amount: 0 } }],
     ["GET", /^\/promotions\/active$/, { success: true, data: [] }],
     ["GET", /^\/payment-providers\/resolve\/\d+$/, { provider: "ecartpay" }],

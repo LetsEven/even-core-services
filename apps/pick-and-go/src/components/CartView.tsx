@@ -67,7 +67,7 @@ export default function CartView() {
 
   const { state, updateQuantity, orderNotes, setOrderNotes, updateOrderNotes } =
     useCart();
-  // #173: el platillo ya llegó al tope por persona con lo que hay en el carrito
+  // #173: el platillo ya llegó a su tope por carrito
   const purchaseLimits = usePurchaseLimits(restaurantId);
   const atPurchaseCap = (item: { id: number }) =>
     availableToAdd(purchaseLimits.get(item.id), state.items, item.id) === 0;

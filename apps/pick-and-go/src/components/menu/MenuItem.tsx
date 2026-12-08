@@ -135,7 +135,7 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
       return;
     }
 
-    // #173: en el tope por persona, el aviso se ve en la página del platillo
+    // #173: en el tope por carrito, el aviso se ve en la página del platillo
     if (atPurchaseCap) {
       openDish();
       return;

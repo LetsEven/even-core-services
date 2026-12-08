@@ -47,6 +47,7 @@
     "viewCart": "View cart • {count}"
   },
   "CartView": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
     "minimumWarning": "The minimum purchase is ${amount}",
     "emptyCartHero": "Your cart is empty, add items and enjoy",
     "confirmYourOrder": "Confirm your order",
@@ -309,6 +310,8 @@
     "successMessage": "Your order was created successfully"
   },
   "ReorderModal": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You already have the most of this dish in your cart",
     "subtitle": "Select the items you'd like to reorder",
     "noItemsAvailable": "No items available to reorder",
     "subtotalLabel": "Subtotal:",
@@ -340,6 +343,9 @@
     "errorScan": "Error scanning the card. Please try again."
   },
   "DishPage": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You already have the most of this dish in your cart",
+    "purchaseLimitExhaustedCta": "You can't order more",
     "dishNotFoundTitle": "Dish not found",
     "dishNotFoundMessage": "This dish is not available",
     "backToMenu": "Back to menu",

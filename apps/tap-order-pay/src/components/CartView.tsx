@@ -6,6 +6,7 @@ import { Minus, Plus, ShoppingBag, ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTable } from "../context/TableContext";
 import { useCart } from "../context/CartContext";
+import { usePurchaseLimits, availableToAdd } from "@/hooks/usePurchaseLimits";
 import { useTableNavigation } from "../hooks/useTableNavigation";
 import MenuHeaderBack from "./headers/MenuHeaderBack";
 import { useAuth } from "../context/AuthContext";
@@ -69,6 +70,10 @@ export default function CartView() {
     setOrderNotes,
     updateOrderNotes,
   } = useCart();
+  // #173: el platillo ya llegó a su tope por carrito
+  const purchaseLimits = usePurchaseLimits(restaurantId);
+  const atPurchaseCap = (item: { id: number }) =>
+    availableToAdd(purchaseLimits.get(item.id), cartState.items, item.id) === 0;
   const { navigateWithTable } = useTableNavigation();
   const { isAuthenticated, isLoading, profile } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -339,6 +344,11 @@ export default function CartView() {
                                     customFields={item.customFields}
                                     note={item.specialInstructions}
                                   />
+                                  {atPurchaseCap(item) && (
+                                    <p className="text-xs md:text-sm text-tone-500 mt-1">
+                                      {t("purchaseLimitReached")}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                               <div className="shrink-0 text-right flex items-center justify-center gap-4 md:gap-5 lg:gap-6">
@@ -359,7 +369,7 @@ export default function CartView() {
                                   <Plus
                                     onClick={() =>
                                       !(
-                                        noPuedeSubir(item)
+                                        noPuedeSubir(item) || atPurchaseCap(item)
                                       ) &&
                                       item.cartItemId &&
                                       updateQuantity(
@@ -368,7 +378,7 @@ export default function CartView() {
                                       )
                                     }
                                     className={`size-4 md:size-5 lg:size-6 flex items-center justify-center text-black ${
-                                      noPuedeSubir(item)
+                                      noPuedeSubir(item) || atPurchaseCap(item)
                                         ? "opacity-20 cursor-not-allowed"
                                         : "cursor-pointer"
                                     }`}

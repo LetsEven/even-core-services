@@ -151,7 +151,7 @@
     "notesPlaceholder": "Allergies, special instructions, comments...",
     "addToCartCta": "Add • ${amount} MXN",
     "purchaseLimitReached": "That's the most you can order of this dish",
-    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
+    "purchaseLimitExhausted": "You already have the most of this dish in your cart",
     "purchaseLimitExhaustedCta": "You can't order more",
     "updateCartCta": "Update • ${amount} MXN",
     "addingCta": "Adding...",
@@ -306,7 +306,7 @@
   },
   "ReorderModal": {
     "purchaseLimitReached": "That's the most you can order of this dish",
-    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
+    "purchaseLimitExhausted": "You already have the most of this dish in your cart",
     "subtitle": "Select the items you'd like to reorder",
     "noItemsAvailable": "No items available to reorder",
     "subtotalLabel": "Subtotal:"

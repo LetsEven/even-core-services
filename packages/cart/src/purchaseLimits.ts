@@ -1,6 +1,6 @@
 import type { ApiResponse, Requester } from "@even/api-client";
 
-// #173: tope de piezas por comensal de por vida (menu_items.max_per_user).
+// #173: tope de piezas de un platillo por carrito (menu_items.max_per_user).
 // El backend lo valida en el carrito y antes del cargo; esto solo es para la UI.
 export const PURCHASE_LIMIT_CODE = "purchase_limit_exceeded";
 
@@ -38,20 +38,22 @@ export type PurchaseLimitsService = ReturnType<
   typeof createPurchaseLimitsService
 >;
 
-/** ¿La respuesta del backend es el 409 del tope por comensal? */
-export function isPurchaseLimitError(
-  response: Pick<ApiResponse<unknown>, "error"> & { code?: string },
-): boolean {
+/** ¿La respuesta del backend es el 409 del tope por carrito? */
+// Acepta cualquier respuesta: cada app tiene su propio tipo de ApiResponse
+export function isPurchaseLimitError(response: unknown): boolean {
+  if (!response || typeof response !== "object") return false;
+  const r = response as { code?: unknown; error?: unknown };
+  if (r.code === PURCHASE_LIMIT_CODE) return true;
   return (
-    response.code === PURCHASE_LIMIT_CODE ||
-    response.error?.code === PURCHASE_LIMIT_CODE
+    !!r.error &&
+    typeof r.error === "object" &&
+    (r.error as { code?: unknown }).code === PURCHASE_LIMIT_CODE
   );
 }
 
 /**
- * Piezas que todavía se pueden agregar de un platillo: lo que le queda al
- * comensal menos lo que ya tiene en el carrito (sin contar la línea que se
- * edita). `null` = el platillo no tiene tope.
+ * Piezas que todavía se pueden agregar de un platillo: su tope menos lo que
+ * ya hay en el carrito (sin contar la línea que se edita). `null` = sin tope.
  */
 export function availableToAdd(
   limit: PurchaseLimit | undefined,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTable } from "@/app/context/TableContext";
+import { avatarColor } from "@/app/utils/avatarColor";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, X } from "lucide-react";
@@ -129,26 +130,7 @@ export default function MenuHeader({
     return name.charAt(0).toUpperCase();
   };
 
-  // Generar color según el nombre
-  const getAvatarColor = (name: string) => {
-    const colors = [
-      "bg-info-500",
-      "bg-positive-500",
-      "bg-hue-purple-500",
-      "bg-hue-pink-500",
-      "bg-hue-indigo-500",
-      "bg-danger-500",
-      "bg-caution-500",
-      "bg-hue-teal-500",
-      "bg-warning-500",
-      "bg-hue-cyan-500",
-    ];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-      hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
+  const getAvatarColor = avatarColor;
 
   return (
     <header

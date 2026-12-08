@@ -89,6 +89,8 @@ export async function mockTapAndPayApi(
     // Al cargar la cuenta se traen del POS los platillos nuevos (sin POS integrado, no hay nada que agregar).
     ["POST", /^\/tap-pay\/orders\/[^/]+\/sync-from-pos$/, { success: true, data: {} }],
     ["POST", /^\/payments\/(apple|google)-pay\/order$/, wallet],
+    // "+ Ordenar": el CartProvider del layout carga el carrito en todas las pantallas.
+    ["GET", /^\/cart$/, { success: true, data: { items: [], total_amount: 0, order_notes: "" } }],
     // Sin POS integrado: la mesa no trae cuenta desde el POS y el estado lo refleja.
     [
       "GET",

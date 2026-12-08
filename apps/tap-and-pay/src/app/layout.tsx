@@ -10,6 +10,7 @@ import TermsUpdateToast from "@/app/components/TermsUpdateToast";
 import { RestaurantProvider } from "@/app/context/RestaurantContext";
 import { TableProvider } from "@/app/context/TableContext";
 import { PaymentProvider } from "@/app/context/PaymentContext";
+import { CartProvider } from "@/app/context/CartContext";
 import { GuestProvider } from "./context/GuestContext";
 import AnalyticsSync from "@/app/components/AnalyticsSync";
 import { SocketProvider } from "./context/SocketContext";
@@ -58,7 +59,9 @@ export default async function RootLayout({
                 <AnalyticsSync />
                 <SocketProvider>
                   <TableProvider>
-                    <PaymentProvider>{children}</PaymentProvider>
+                    <PaymentProvider>
+                      <CartProvider>{children}</CartProvider>
+                    </PaymentProvider>
                   </TableProvider>
                 </SocketProvider>
               </RestaurantProvider>

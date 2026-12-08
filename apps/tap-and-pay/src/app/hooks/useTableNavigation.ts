@@ -90,6 +90,16 @@ export function useTableNavigation() {
     [router, tableNumber, currentRestaurantId, currentBranchNumber]
   );
 
+  // Precarga el código de una pantalla para que navegar a ella sea inmediato
+  const prefetchWithTable = useCallback(
+    (path: string) => {
+      if (!tableNumber || !currentRestaurantId || !currentBranchNumber) return;
+      const cleanPath = path.startsWith("/") ? path.slice(1) : path;
+      router.prefetch(`/${currentRestaurantId}/${currentBranchNumber}/${cleanPath}?table=${tableNumber}`);
+    },
+    [router, tableNumber, currentRestaurantId, currentBranchNumber]
+  );
+
   // Función para ir hacia atrás manteniendo el contexto de mesa
   const goBack = useCallback(() => {
     if (!tableNumber || !currentRestaurantId || !currentBranchNumber) {
@@ -131,6 +141,7 @@ export function useTableNavigation() {
     restaurantId: currentRestaurantId,
     branchNumber: currentBranchNumber,
     navigateWithTable,
+    prefetchWithTable,
     goBack,
     getUrlWithTable,
     hasTable: !!tableNumber,

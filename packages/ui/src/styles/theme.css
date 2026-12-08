@@ -204,6 +204,24 @@
       transform: rotate(360deg);
     }
   }
+  /* Pago de Tap & Pay (propina, Elegir monto, Elige lo tuyo) */
+  --color-ink-soft: #5f6b66; /* texto secundario sobre blanco */
+  --color-sage: #bfd2c6; /* texto tenue sobre evergreen */
+  --color-cream: #f4f3e3; /* texto y chips claros sobre evergreen */
+  --color-line-soft: #e3e5e0; /* divisores y botón deshabilitado */
+  --color-ink-disabled: #4f5a55; /* texto de botón deshabilitado */
+  --color-pill: #d3d6d0; /* borde de píldoras de propina */
+  --color-check: #c9ccc6; /* borde de checks sin marcar */
+  --color-coral-soft: #ffb4a8; /* aviso suave sobre evergreen */
+  --color-grass-ink: #2e7d32; /* texto verde de estado parcial */
+  --color-sage-muted: #b9c4bf; /* placeholder sobre blanco */
+  --color-evergreen-soft: #5c8c7c; /* placeholder y barra pagada sobre evergreen */
+  --color-grass-line: #bfe3ac; /* divisor sobre fila seleccionada */
+  --color-row-open: #f7f7f2; /* fila expandida */
+  --color-grass-tint: #eaf9e1; /* fila seleccionada */
+  --color-evergreen-paid: #2f6a57; /* segmento pagado de la barra */
+  --color-evergreen-track: #1e5a48; /* riel del slider */
+
 }
 
 /* Tipografía: DM Mono como voz funcional; Jakarta como display (sustituto de Noka). */

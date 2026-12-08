@@ -179,16 +179,16 @@ test("la orden de Apple Pay no manda `service` ni precio inflado (Google Pay apa
   }
 });
 
-test.describe("propina de Tap & Pay: no se redondea antes de calcular", () => {
-  // choose-amount $20.90 + 15 %: propina cruda 3.135.
-  test("15% sobre $20.90 -> tipAmount de la URL", async ({ page }) => {
+test.describe("propina de Tap & Pay: se redondea a centavos", () => {
+  // even-tap-and-pay#60: la propina por porcentaje viaja en centavos para que el
+  // POS (ticket "PAGO DE" / tender) reciba lo mismo que se cobra. $20.90 + 15 % = 3.135 -> 3.14.
+  test("15% sobre $20.90 -> tipAmount 3.14 en la URL", async ({ page }) => {
     await mockTapAndPayApi(page);
     await page.goto(`/${RESTAURANT_ID}/2/tip-selection?table=${TABLE}&type=choose-amount&amount=20.9`);
     await page.getByRole("button", { name: "15%", exact: true }).click();
-    await expect(page.locator("body")).toContainText("$24.03");
-    await page.getByRole("button", { name: "Pagar" }).click();
-    // Propina cruda en la URL (3.135).
-    await expect(page).toHaveURL(/card-selection\?type=choose-amount&amount=24\.03&baseAmount=20\.9&tipAmount=3\.135&/);
+    await expect(page.locator("body")).toContainText("$24.04");
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page).toHaveURL(/card-selection\?type=choose-amount&amount=24\.04&baseAmount=20\.9&tipAmount=3\.14&/);
   });
 });
 

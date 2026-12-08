@@ -16,6 +16,11 @@ export interface ChargeOrderRef {
   id_retail_order?: string;
   payment_type?: string;
   selected_item_ids?: string[];
+  /** Tap & Pay "Elige lo tuyo": piezas elegidas por platillo (id → piezas). */
+  selected_item_quantities?: Record<string, number>;
+  /** Tap & Pay "+ Ordenar": cuenta de la mesa o mesa sin cuenta. */
+  id_tap_pay_cart_account?: string;
+  tap_pay_cart_table?: { branch_number: number; table_number: string };
 }
 
 export interface ChargeRequestContext {

@@ -3,11 +3,11 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   UserCircle,
+  Check,
+  CheckCheck,
   Clock,
-  Eye,
-  EyeClosed,
-  Loader,
   Loader2,
+  Plus,
   ReceiptText,
   RefreshCw,
   WifiOff,
@@ -22,7 +22,56 @@ import MenuHeader from "@/app/components/headers/MenuHeader";
 import { useSearchParams, useParams } from "next/navigation";
 import { orderService, type POSStatus } from "@/app/services/order.service";
 import { ItemCustomizations } from "@even/ui/diner";
+import { useCartOrdersConEstado } from "@/app/hooks/useCartOrders";
+import { platillosConPedidos } from "@/app/utils/cartOrderDishes";
+import type { DishOrder } from "@/app/types/order";
+
+// Platillo pagado; los de pedidos del carrito traen quién pagó
+type PaidDish = DishOrder & {
+  cartOrder?: { paidBy: string | null };
+};
+import { canOrder, cuentaAbierta } from "@/app/hooks/useOrderingAccess";
 import { lockScroll, unlockScroll } from "@/app/utils/scrollLock";
+import { BillSkeleton } from "@/app/components/UI/Skeletons";
+import { cartOrderService } from "@/app/services/cartOrder.service";
+import { avatarColor } from "@/app/utils/avatarColor";
+
+const QtyBadge = ({ qty, className = "" }: { qty: number; className?: string }) => (
+  <span
+    className={`min-w-5 h-5 px-[5px] rounded-[10px] bg-even-evergreen text-even-grass text-[11px] font-medium flex items-center justify-center ${className}`}
+  >
+    ×{qty}
+  </span>
+);
+
+// Foto del platillo con la cantidad en la esquina
+function FotoPlatillo({ dish, apagada = false }: { dish: DishOrder; apagada?: boolean }) {
+  return (
+    <div className={`relative shrink-0 ${apagada ? "opacity-55" : ""}`}>
+      <div className="size-16 md:size-20 lg:size-24 bg-tone-300 rounded-sm md:rounded-md flex items-center justify-center">
+        {dish.images?.[0] ? (
+          <img
+            src={dish.images[0]}
+            alt={dish.item}
+            className="w-full h-full object-cover rounded-sm md:rounded-md"
+          />
+        ) : (
+          <img
+            src="/even/even-asterisk-evergreen.svg"
+            alt=""
+            className="size-10 md:size-12 lg:size-14 object-contain"
+          />
+        )}
+      </div>
+      {dish.quantity > 1 && (
+        <QtyBadge
+          qty={dish.quantity}
+          className="absolute -right-1.5 -bottom-1.5 border-2 border-white"
+        />
+      )}
+    </div>
+  );
+}
 
 const AuthView = lazy(() => import("@/app/components/AuthView"));
 const DashboardView = lazy(() => import("@/app/components/DashboardView"));
@@ -140,10 +189,11 @@ function EmptyBill({
 export default function OrderPage() {
   const t = useTranslations("OrderPage");
   const tc = useTranslations("Common");
+  const tOrdering = useTranslations("Ordering");
   const searchParams = useSearchParams();
   const params = useParams();
   const { state, setTableNumber, loadTableData, loadActiveUsers } = useTable();
-  const { navigateWithTable } = useTableNavigation();
+  const { navigateWithTable, prefetchWithTable } = useTableNavigation();
   const {
     isAuthenticated,
     isLoading: authLoading,
@@ -179,8 +229,10 @@ export default function OrderPage() {
   // Regreso de "agregar tarjeta" (?dashboard=cards): abre la pestaña de tarjetas.
   useEffect(() => {
     const url = new URL(window.location.href);
-    if (url.searchParams.get("dashboard") === "cards") {
-      setDashboardTab("cards");
+    const dashboard = url.searchParams.get("dashboard");
+    // "cards": regreso de agregar tarjeta; "profile": avatar del menú
+    if (dashboard === "cards" || dashboard === "profile") {
+      setDashboardTab(dashboard);
       setShowAccount(true);
       url.searchParams.delete("dashboard");
       window.history.replaceState({}, "", url);
@@ -197,7 +249,7 @@ export default function OrderPage() {
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [hasLoadedInitialData, setHasLoadedInitialData] = useState(false);
-  const [showPaidOrders, setShowPaidOrders] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Establecer restaurantId y branchNumber desde los path params
   useEffect(() => {
@@ -221,16 +273,22 @@ export default function OrderPage() {
   }, [searchParams, setTableNumber]);
 
   const handleRefresh = async () => {
-    if (state.order?.order_id) {
-      try {
-        await orderService.syncOrderFromPOS(state.order.order_id);
-      } catch {
-        // Sync failed (e.g. no POS agent), still reload local data
+    // El spinner arranca al click, no hasta que termina el sync con el POS
+    setIsRefreshing(true);
+    try {
+      if (state.order?.order_id) {
+        try {
+          await orderService.syncOrderFromPOS(state.order.order_id);
+        } catch {
+          // Sync failed (e.g. no POS agent), still reload local data
+        }
+      } else {
+        await checkPOS();
       }
-    } else {
-      await checkPOS();
+      await loadTableData();
+    } finally {
+      setIsRefreshing(false);
     }
-    loadTableData();
   };
 
   const handleCheckOut = async () => {
@@ -330,22 +388,30 @@ export default function OrderPage() {
   const unpaidDishes = Array.isArray(state.dishOrders)
     ? state.dishOrders.filter((dish) => dish.payment_status === "not_paid")
     : [];
-  const paidDishes = Array.isArray(state.dishOrders)
-    ? state.dishOrders.filter((dish) => dish.payment_status === "paid")
-    : [];
+  // Pedidos del carrito (toda la mesa): ya van pagados, salen en la cuenta como pagados
+  const { pedidos: cartOrders, cargados: cartOrdersCargados } =
+    useCartOrdersConEstado(
+      state.order?.order_id,
+      !!restaurant?.tap_pay_ordering_enabled,
+    );
+  const { dishes: dishesConPedidos, totalAparte: cartOrdersTotal } =
+    platillosConPedidos(
+      Array.isArray(state.dishOrders) ? state.dishOrders : [],
+      cartOrders,
+    );
+  const paidDishes: PaidDish[] = dishesConPedidos.filter(
+    (dish) => dish.payment_status === "paid",
+  );
 
   // Calcular totales usando la orden
-  const totalAmount = state.order?.total_amount || 0;
-  const paidAmount = state.order?.paid_amount || 0;
+  // Cubierta solo por pedidos de "+ Pedir": el folio sigue abierto, no es "Mesa pagada"
+  const soloPedidosAbierta =
+    cuentaAbierta(state.order) &&
+    cartOrders.some((p) => p.pos_sync_status && p.pos_sync_status !== "not_applicable");
+  const totalAmount = (state.order?.total_amount || 0) + cartOrdersTotal;
   const remainingAmount = state.order?.remaining_amount || 0;
   const totalItems = state.dishOrders?.length || 0;
 
-  // Calcular totales de platillos pagados
-  const paidTotalItems = paidDishes.length;
-  const paidTotalPrice = paidDishes.reduce(
-    (sum, dish) => sum + (dish.price + dish.extra_price) * dish.quantity,
-    0,
-  );
 
   const [posStatus, setPosStatus] = useState<POSStatus | null>(null);
   const [initialLoadDone, setInitialLoadDone] = useState(false);
@@ -403,6 +469,21 @@ export default function OrderPage() {
     return () => clearInterval(interval);
   }, [waitingForBill, checkPOS, loadTableData, state.tableNumber, params]);
 
+  // Cuenta + pedidos del carrito juntos: la pantalla se pinta una sola vez
+  const listo = initialLoadDone && !!restaurant && cartOrdersCargados;
+  // La mesa viene en la URL: se muestra desde el primer render
+  const mesa = state.tableNumber || searchParams.get("table") || "";
+
+  // Si la mesa puede pedir, el menú ya está listo al tocar "+ Pedir"
+  const puedePedir = canOrder(restaurant, state.order);
+  useEffect(() => {
+    if (!puedePedir) return;
+    prefetchWithTable("/menu");
+    cartOrderService
+      .getMenu(Number(params?.restaurantId), Number(params?.branchNumber))
+      .catch(() => {});
+  }, [puedePedir, params?.restaurantId, params?.branchNumber, prefetchWithTable]);
+
   // Sólo aplica a POS con agente local (Soft Restaurant)
   const posIssue: PosIssue =
     posStatus?.hasIntegration && posStatus.requiresAgent
@@ -417,7 +498,7 @@ export default function OrderPage() {
     <div className="min-h-dvh bg-even-evergreen flex flex-col">
       <MenuHeader
         restaurant={restaurant || undefined}
-        tableNumber={state.tableNumber}
+        tableNumber={mesa}
         showBackButton={false}
         leftSlot={
           <AccountButton
@@ -488,9 +569,36 @@ export default function OrderPage() {
       <div className="px-4 md:px-6 lg:px-8 w-full flex-1 flex flex-col">
         <div className="left-4 right-4 bg-even-evergreen rounded-t-4xl translate-y-7 z-0">
           <div className="py-6 md:py-8 lg:py-10 px-8 md:px-10 lg:px-12 flex flex-col justify-center">
-            <h1 className="font-medium text-white/60 text-xl md:text-2xl lg:text-3xl">
-              {tc("tableLabel", { table: state.tableNumber ?? "" })}
-            </h1>
+            <div className="flex items-center justify-between gap-3">
+              <h1 className="font-medium text-white/60 text-xl md:text-2xl lg:text-3xl">
+                {tc("tableLabel", { table: mesa })}
+              </h1>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={t("refreshCta")}
+                  onClick={handleRefresh}
+                  disabled={isRefreshing || state.isLoading}
+                  className="size-9 md:size-11 rounded-full bg-white/10 border border-white/20 text-white flex items-center justify-center hover:bg-white/20 active:scale-95 transition-all disabled:opacity-60 cursor-pointer"
+                >
+                  <RefreshCw
+                    className={`size-4 md:size-5 ${isRefreshing || state.isLoading ? "animate-spin" : ""}`}
+                  />
+                </button>
+                {!listo ? (
+                  <div className="h-9 md:h-11 w-24 md:w-28 rounded-full bg-white/10 animate-pulse" />
+                ) : canOrder(restaurant, state.order) && (
+                  <button
+                    type="button"
+                    onClick={() => navigateWithTable("/menu")}
+                    className="flex items-center gap-1.5 px-4 py-2 md:px-5 md:py-2.5 rounded-full bg-white/10 border border-white/20 text-white text-sm md:text-base font-medium hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <Plus className="size-4 md:size-5" />
+                    {t("orderCta")}
+                  </button>
+                )}
+              </div>
+            </div>
             <h2 className="font-medium text-white text-3xl md:text-4xl lg:text-5xl leading-7 md:leading-9 lg:leading-tight mt-2 md:mt-3 mb-6 md:mb-8">
               {t("subtitle")}
             </h2>
@@ -500,7 +608,7 @@ export default function OrderPage() {
         <div className="flex-1 h-full flex flex-col overflow-hidden relative">
           <div className="bg-white rounded-t-4xl flex-1 z-5 flex flex-col overflow-hidden">
             {/* Mesa pagada completamente */}
-            {state.order?.payment_status === "paid" ? (
+            {listo && state.order?.payment_status === "paid" && !soloPedidosAbierta ? (
               <div className="flex-1 flex items-center justify-center py-8 md:py-12 text-center">
                 <div>
                   <div className="mb-4 md:mb-6">
@@ -537,45 +645,29 @@ export default function OrderPage() {
             ) : (
               <>
                 {/* Contenido scrollable */}
-                <div className="flex-1 overflow-y-auto px-6 md:px-8 lg:px-10 pb-45 md:pb-50 lg:pb-55">
+                <div className="flex-1 overflow-y-auto px-6 md:px-8 lg:px-10 pb-60 md:pb-70 lg:pb-75">
                   {/* Items ordenados */}
                   <div className="w-full mx-auto pb-6 md:pb-8">
-                    <div className="flex justify-center items-start relative mt-6 md:mt-8">
-                      <h2 className="bg-surface border border-stroke rounded-full px-3 md:px-4 lg:px-5 py-1 md:py-1.5 text-base md:text-lg lg:text-xl font-medium text-black">
-                        {t("tableBillTitle")}
-                      </h2>
-                      <div className="absolute right-0">
-                        <button
-                          onClick={handleRefresh}
-                          disabled={state.isLoading}
-                          className="flex items-center gap-2 text-even-evergreen hover:text-even-shamrock transition-colors disabled:text-tone-400 cursor-pointer"
-                        >
-                          <svg
-                            className={`w-5 h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 ${state.isLoading ? "animate-spin" : ""}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                            />
-                          </svg>
-                        </button>
-                      </div>
-                    </div>
+                    <div className="mt-6 md:mt-8" />
 
-                    {!initialLoadDone || state.isLoading ? (
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <Loader className="h-8 w-8 md:h-10 md:w-10 lg:h-12 lg:w-12 animate-spin text-even-grass" />
-                      </div>
+                    {/* Recargas con la cuenta ya en pantalla: solo gira el refresh */}
+                    {!listo || (state.isLoading && !state.order) ? (
+                      <BillSkeleton showImages={showImages} />
                     ) : !state.order ? (
                       <EmptyBill
                         onRefresh={handleRefresh}
                         posIssue={posIssue}
                       />
+                    ) : unpaidDishes.length === 0 && paidDishes.length > 0 ? (
+                      // Nada pendiente pero ya hay pagados (p. ej. pedidos de "+ Pedir")
+                      <div className="mt-7 md:mt-9 mb-7 flex flex-col items-center gap-2.5 text-center">
+                        <div className="size-13 md:size-14 rounded-full bg-even-grass/25 flex items-center justify-center">
+                          <CheckCheck className="size-6 md:size-7 text-even-evergreen" />
+                        </div>
+                        <h3 className="text-xl md:text-2xl font-medium text-even-evergreen">
+                          {t("allPaidTitle")}
+                        </h3>
+                      </div>
                     ) : unpaidDishes.length === 0 ? (
                       <div className="flex-1 flex items-center justify-center py-8 md:py-12 text-center">
                         <div>
@@ -585,213 +677,111 @@ export default function OrderPage() {
                         </div>
                       </div>
                     ) : (
-                      <>
-                        <div className="text-black font-medium text-sm md:text-base lg:text-lg flex gap-10 md:gap-12 lg:gap-14 justify-end translate-y-4">
-                          <span>{tc("qtyLabel")}</span>
-                          <span>{tc("priceLabel")}</span>
-                        </div>
-                        <div className="divide-y divide-stroke/50">
+                        <div className="mt-3 divide-y divide-stroke/50">
                           {unpaidDishes.map((dish) => (
-                            <div key={dish.id} className="py-3 md:py-4 lg:py-5">
-                              <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-3 md:gap-4 lg:gap-5">
-                                  {showImages && (
-                                    <div className="shrink-0 mt-1">
-                                      <div className="size-16 md:size-20 lg:size-24 bg-tone-300 rounded-sm md:rounded-md flex items-center justify-center hover:scale-105 transition-transform duration-200">
-                                        {dish.images?.[0] ? (
-                                          <img
-                                            src={dish.images[0]}
-                                            alt={dish.item}
-                                            className="w-full h-full object-cover rounded-sm md:rounded-md"
-                                          />
-                                        ) : (
-                                          <img
-                                            src="/even/even-asterisk-evergreen.svg"
-                                            alt="Logo Even"
-                                            className="size-10 md:size-12 lg:size-14 object-contain"
-                                          />
-                                        )}
-                                      </div>
-                                    </div>
+                            <div
+                              key={dish.id}
+                              className="py-3 md:py-4 lg:py-5 flex items-center gap-3 md:gap-4 lg:gap-5"
+                            >
+                              {showImages && <FotoPlatillo dish={dish} />}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <h4 className="text-base md:text-lg lg:text-xl text-black capitalize">
+                                    {dish.item}
+                                  </h4>
+                                  {!showImages && dish.quantity > 1 && (
+                                    <QtyBadge qty={dish.quantity} />
                                   )}
-                                  <div className="flex-1 min-w-0">
-                                    <h4 className="text-base md:text-lg lg:text-xl text-black capitalize">
-                                      {dish.item}
-                                    </h4>
-                                    <ItemCustomizations
-                                      customFields={dish.custom_fields}
-                                      onlyPaid={true}
-                                    />
-                                  </div>
                                 </div>
-                                <div className="text-right flex gap-10 md:gap-12 lg:gap-14">
-                                  <p className="text-black text-base md:text-lg lg:text-xl">
-                                    {dish.quantity}
-                                  </p>
-                                  <p className="text-black w-14 md:w-16 lg:w-20 text-base md:text-lg lg:text-xl">
-                                    $
-                                    {(dish.price + dish.extra_price).toFixed(2)}
-                                  </p>
-                                </div>
+                                <ItemCustomizations
+                                  customFields={dish.custom_fields}
+                                  onlyPaid={true}
+                                />
                               </div>
+                              <p className="text-black text-base md:text-lg lg:text-xl shrink-0">
+                                ${((dish.price + dish.extra_price) * dish.quantity).toFixed(2)}
+                              </p>
                             </div>
                           ))}
                         </div>
-                      </>
                     )}
                   </div>
 
-                  {/* Sección de órdenes pagadas */}
-                  {paidDishes.length > 0 && (
+                  {/* Ya pagado: el chip marca lo que llegó como pedido aparte */}
+                  {listo && paidDishes.length > 0 && (
                     <div className="w-full mx-auto pb-6 md:pb-8">
-                      <div className="flex justify-between items-center mb-4 md:mb-6">
-                        <h2 className="bg-even-grass/10 border border-even-grass rounded-full px-3 md:px-4 lg:px-5 py-1 md:py-1.5 text-base md:text-lg lg:text-xl font-medium text-even-evergreen justify-self-center">
-                          {t("paidItemsTitle")}
-                        </h2>
-                        <button
-                          onClick={() => setShowPaidOrders(!showPaidOrders)}
-                          className="text-even-grass hover:text-even-shamrock transition-colors cursor-pointer text-sm md:text-base lg:text-lg"
-                        >
-                          {showPaidOrders ? (
-                            <div className="flex items-center gap-1 md:gap-1.5">
-                              <EyeClosed className="size-4 md:size-5 lg:size-6" />
-                              {t("hideCta")}
+                      <p className="text-xs md:text-sm text-tone-500">
+                        {t("alreadyPaidLabel")}
+                      </p>
+                      <div className="divide-y divide-stroke/50">
+                        {paidDishes.map((dish) => {
+                          const quien = dish.cartOrder?.paidBy?.trim();
+                          return (
+                            <div
+                              key={`paid-${dish.id}`}
+                              className="py-3 md:py-4 flex items-center gap-3 md:gap-4 text-tone-500"
+                            >
+                              {showImages && <FotoPlatillo dish={dish} apagada />}
+                              <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+                                <h4
+                                  className={`text-base md:text-lg lg:text-xl capitalize ${unpaidDishes.length > 0 ? "line-through" : ""}`}
+                                >
+                                  {dish.item}
+                                  {!showImages && dish.quantity > 1 ? ` ×${dish.quantity}` : ""}
+                                </h4>
+                                {dish.cartOrder && (
+                                  <span className="text-[11px] md:text-xs px-2 py-0.5 rounded-full border border-even-shamrock/60 text-even-shamrock">
+                                    {tOrdering("separateOrderBadge")}
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-base md:text-lg lg:text-xl shrink-0">
+                                ${((dish.price + dish.extra_price) * dish.quantity).toFixed(2)}
+                              </span>
+                              {quien ? (
+                                <span
+                                  aria-label={t("paidByAria", { name: quien })}
+                                  className={`size-7 shrink-0 rounded-full text-white text-xs font-medium flex items-center justify-center ${avatarColor(quien)}`}
+                                >
+                                  {quien.charAt(0).toUpperCase()}
+                                </span>
+                              ) : (
+                                <span
+                                  aria-hidden
+                                  className="size-7 shrink-0 rounded-full bg-tone-200 flex items-center justify-center"
+                                >
+                                  <Check className="size-3.5 text-tone-500" strokeWidth={3} />
+                                </span>
+                              )}
                             </div>
-                          ) : (
-                            <div className="flex items-center gap-1 md:gap-1.5">
-                              <Eye className="size-4 md:size-5 lg:size-6" />
-                              {t("showCta")}
-                            </div>
-                          )}
-                        </button>
+                          );
+                        })}
                       </div>
-
-                      {showPaidOrders && (
-                        <>
-                          <div className="text-black font-medium text-sm md:text-base lg:text-lg flex gap-5 md:gap-6 lg:gap-7 justify-end translate-y-3">
-                            <span>Cant.</span>
-                            <span>Precio</span>
-                          </div>
-
-                          <div className="divide-y divide-stroke/50">
-                            {paidDishes.map((dish) => (
-                              <div
-                                key={`paid-${dish.id}`}
-                                className="py-3 md:py-4 lg:py-5"
-                              >
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-3 md:gap-4 lg:gap-5">
-                                    {showImages && (
-                                      <div className="shrink-0 mt-1">
-                                        <div className="size-16 md:size-20 lg:size-24 bg-tone-300 rounded-sm md:rounded-md flex items-center justify-center hover:scale-105 transition-transform duration-200">
-                                          {dish.images?.[0] ? (
-                                            <img
-                                              src={dish.images[0]}
-                                              alt={dish.item}
-                                              className="w-full h-full object-cover rounded-sm md:rounded-md"
-                                            />
-                                          ) : (
-                                            <img
-                                              src="/even/even-asterisk-evergreen.svg"
-                                              alt="Logo Even"
-                                              className="size-10 md:size-12 lg:size-14 object-contain"
-                                            />
-                                          )}
-                                        </div>
-                                      </div>
-                                    )}
-                                    <div className="flex-1 min-w-0">
-                                      <h4 className="text-base md:text-lg lg:text-xl text-black">
-                                        {dish.item}
-                                      </h4>
-                                      <ItemCustomizations
-                                        customFields={dish.custom_fields}
-                                        onlyPaid={true}
-                                      />
-                                      <div className="mt-1 flex items-center gap-2">
-                                        <p className="text-xs md:text-sm lg:text-base text-even-grass">
-                                          {t("paidBadge")}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <div className="text-right flex gap-10 md:gap-12 lg:gap-14">
-                                    <p className="text-black text-base md:text-lg lg:text-xl">
-                                      {dish.quantity}
-                                    </p>
-                                    <p className="text-black text-base md:text-lg lg:text-xl">
-                                      $
-                                      {(dish.price + dish.extra_price).toFixed(
-                                        2,
-                                      )}
-                                    </p>
-                                  </div>
-                                </div>
-                              </div>
-                            ))}
-
-                            {/* Total de órdenes pagadas */}
-                            <div className="pt-4 md:pt-6">
-                              <div className="flex justify-between items-center text-black">
-                                <span className="text-lg md:text-xl lg:text-2xl font-medium">
-                                  {t("totalPaid")}
-                                </span>
-                                <span className="font-medium text-base md:text-lg lg:text-xl">
-                                  ${paidTotalPrice.toFixed(2)}
-                                </span>
-                              </div>
-                              <p className="text-sm md:text-base lg:text-lg mt-1 text-black">
-                                {t("paidDishesCount", {
-                                  count: paidTotalItems,
-                                })}
-                              </p>
-                            </div>
-                          </div>
-                        </>
-                      )}
                     </div>
                   )}
                 </div>
 
                 {/* Sección inferior fija */}
-                {unpaidDishes.length > 0 && remainingAmount > 0 && (
+                {listo && unpaidDishes.length > 0 && remainingAmount > 0 && (
                   <div
                     className="fixed bottom-0 left-0 right-0 bg-white mx-4 md:mx-6 lg:mx-8 px-6 md:px-8 lg:px-10 z-10 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]"
                     style={{
                       paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
                     }}
                   >
-                    <div className="mb-4 md:mb-5 lg:mb-6"></div>
-                    {/* Total de la Mesa */}
-                    <div className="space-y-3 md:space-y-4">
-                      {/* Total de la cuenta */}
-                      <div className="flex justify-between items-center">
-                        <span className="font-medium text-black text-base md:text-lg lg:text-xl">
-                          {t("totalLabel")}
-                        </span>
-                        <span className="font-medium text-black text-base md:text-lg lg:text-xl">
-                          ${totalAmount.toFixed(2)} MXN
-                        </span>
+                    <div className="pt-4 flex items-center gap-4">
+                      <div className="shrink-0 min-w-31">
+                        <p className="text-[26px] md:text-3xl font-medium tracking-[-0.02em] text-even-evergreen">
+                          ${remainingAmount.toFixed(2)}
+                        </p>
+                        <p className="text-xs md:text-sm text-tone-500">
+                          {t("ofTotal", { amount: `$${totalAmount.toFixed(2)}` })}
+                        </p>
                       </div>
-
-                      {/* Pagado */}
-                      {paidAmount > 0 && (
-                        <div className="flex justify-between items-center">
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            {t("paidLabel")}
-                          </span>
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            ${paidAmount.toFixed(2)} MXN
-                          </span>
-                        </div>
-                      )}
-
-                    </div>
-
                     <button
                       onClick={handleCheckOut}
                       disabled={isProcessingPayment || remainingAmount <= 0}
-                      className={`mt-5 md:mt-6 lg:mt-7 w-full py-3 md:py-4 lg:py-5 rounded-full font-normal active:scale-95 transition-all text-even-evergreen text-base md:text-lg lg:text-xl ${
+                      className={`flex-1 py-3 md:py-4 rounded-full font-normal active:scale-95 transition-all text-even-evergreen text-base md:text-lg lg:text-xl ${
                         !isProcessingPayment && remainingAmount > 0
                           ? "bg-even-grass cursor-pointer animate-pulse-button"
                           : "bg-even-grass opacity-50 cursor-not-allowed"
@@ -808,6 +798,7 @@ export default function OrderPage() {
                         tc("continueCta")
                       )}
                     </button>
+                    </div>
                   </div>
                 )}
               </>

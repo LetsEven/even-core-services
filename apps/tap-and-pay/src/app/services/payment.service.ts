@@ -24,6 +24,25 @@ function request<T>(
   return requestWithAuth<T>(endpoint, options);
 }
 
+// El backend ya había aplicado este cargo a la cuenta (even-backend #542): pasa
+// cuando el abono se guardó pero la respuesta no llegó y la app reintenta.
+const CHARGE_ALREADY_APPLIED = "charge_already_applied";
+
+/**
+ * Los abonos (`/tap-pay/.../pay`, `/pay-amount`, `/pay-split`) responden
+ * `{ success: false }` en vez de lanzar. Esto los vuelve error para que la
+ * pantalla no muestre "pago exitoso" si el abono no quedó registrado; un 409
+ * `charge_already_applied` cuenta como éxito (even-tap-and-pay#64).
+ */
+export function ensurePaymentApplied(result: ApiResponse<unknown>): void {
+  if (result.success) return;
+  const code = result.code ?? result.error?.code;
+  if (code === CHARGE_ALREADY_APPLIED) return;
+  throw new Error(
+    result.error?.message || result.message || "No se pudo registrar el pago",
+  );
+}
+
 // Endpoints de /tap-pay propios de esta app; el resto vive en @even/payments.
 
 // Pagar un platillo individual
@@ -35,6 +54,8 @@ async function payDishOrder(params: {
   guestName?: string | null;
   tipAmount?: number;
   paymentSource?: string | null;
+  // Piezas a pagar de un platillo con cantidad mayor a 1 (Elige lo tuyo)
+  quantity?: number;
   // Cargo de EcartPay que respalda el abono (even-backend #542); el backend lo verifica.
   ecartpayOrderId?: string | null;
 }): Promise<ApiResponse<unknown>> {
@@ -47,6 +68,7 @@ async function payDishOrder(params: {
       guestName: params.guestName,
       tipAmount: params.tipAmount ?? 0,
       paymentSource: params.paymentSource ?? null,
+      ...(params.quantity ? { quantity: params.quantity } : {}),
       ecartpay_order_id: params.ecartpayOrderId ?? undefined,
     }),
   });
@@ -55,6 +77,7 @@ async function payDishOrder(params: {
 // Pagar platillos seleccionados (itera sobre cada uno)
 async function paySelectedDishes(params: {
   dishIds: string[];
+  quantities?: Record<string, number>;
   paymentMethodId: string | null;
   userId?: string;
   guestId?: string | null;
@@ -67,7 +90,7 @@ async function paySelectedDishes(params: {
   for (const [i, dishId] of params.dishIds.entries()) {
     try {
       // Cada platillo es un pago aparte en el POS: la propina va solo en el primero
-      await payDishOrder({
+      const result = await payDishOrder({
         dishId,
         paymentMethodId: params.paymentMethodId,
         userId: params.userId,
@@ -75,8 +98,11 @@ async function paySelectedDishes(params: {
         guestName: params.guestName,
         tipAmount: i === 0 ? (params.tipAmount ?? 0) : 0,
         paymentSource: params.paymentSource ?? null,
+        quantity: params.quantities?.[dishId],
         ecartpayOrderId: params.ecartpayOrderId,
       });
+      // Un platillo que falla corta el ciclo; uno ya abonado (409) se da por hecho
+      ensurePaymentApplied(result);
     } catch (error) {
       console.error(`Error paying dish ${dishId}:`, error);
       throw error;

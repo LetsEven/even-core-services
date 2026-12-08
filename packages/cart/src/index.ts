@@ -27,3 +27,12 @@ export {
   type CartLineOption,
   type CartState,
 } from "./cartReducer";
+export {
+  PURCHASE_LIMIT_CODE,
+  availableToAdd,
+  createPurchaseLimitsService,
+  isPurchaseLimitError,
+  type PurchaseLimit,
+  type PurchaseLimitIdentity,
+  type PurchaseLimitsService,
+} from "./purchaseLimits";

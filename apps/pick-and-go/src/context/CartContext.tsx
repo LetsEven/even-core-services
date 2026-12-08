@@ -18,6 +18,10 @@ import {
 import { MenuItemData } from "../interfaces/menuItemData";
 import { cartService, CartItem as ApiCartItem } from "../services/cart.service";
 import { invalidarDescuentosPersonales } from "../hooks/usePersonalItemDiscounts";
+import {
+  invalidatePurchaseLimits,
+  isPurchaseLimitError,
+} from "../hooks/usePurchaseLimits";
 import { useAuth } from "./AuthContext";
 import { useGuest } from "./GuestContext";
 import { useRestaurant } from "./RestaurantContext";
@@ -111,6 +115,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     piezasPrevias.current = piezasConDescuento;
   }, [piezasConDescuento]);
+
+  // #173: al vaciarse el carrito (p. ej. tras pagar) lo comprado cambió
+  const hadItems = useRef(false);
+  useEffect(() => {
+    if (hadItems.current && state.items.length === 0) {
+      invalidatePurchaseLimits();
+    }
+    hadItems.current = state.items.length > 0;
+  }, [state.items.length]);
   const [orderNotes, setOrderNotes] = React.useState("");
   const { user, isLoading: authLoading } = useAuth();
   const {
@@ -255,6 +268,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
       } else {
         console.error("Error adding item to cart:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         dispatch({
           type: "SET_CART",
           payload: {
@@ -341,6 +355,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       if (!response.success) {
         console.error("Error updating quantity:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         dispatch({
           type: "SET_CART",
           payload: {
@@ -407,6 +422,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       if (!response.success) {
         console.error("Error updating cart item:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         rollback();
         return false;
       }

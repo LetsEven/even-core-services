@@ -15,3 +15,7 @@ export {
   type PersonalItemDiscountsDeps,
 } from "./usePersonalItemDiscounts";
 export type { UseAuth, UseClaimedOrderDiscount } from "./types";
+export {
+  createUsePurchaseLimits,
+  type PurchaseLimitsDeps,
+} from "./usePurchaseLimits";

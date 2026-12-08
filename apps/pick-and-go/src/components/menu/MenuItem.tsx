@@ -14,6 +14,7 @@ import { Plus, Minus } from "lucide-react";
 import { useRef, useState, useEffect, useMemo, memo } from "react";
 import OutOfStockModal from "../OutOfStockModal";
 import { rememberMenuPosition } from "@even/ui";
+import { usePurchaseLimits, availableToAdd } from "../../hooks/usePurchaseLimits";
 import { usePersonalItemDiscounts, conCarrito } from "../../hooks/usePersonalItemDiscounts";
 
 interface MenuItemProps {
@@ -48,6 +49,13 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
   const { isOpen, restaurant, restaurantId } = useRestaurant();
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
   const personalDiscounts = usePersonalItemDiscounts(restaurantId);
+  const purchaseLimits = usePurchaseLimits(restaurantId);
+  const atPurchaseCap =
+    availableToAdd(
+      purchaseLimits.get(adaptedItem.id),
+      state.items,
+      adaptedItem.id,
+    ) === 0;
   const personalDiscount = conCarrito(
     personalDiscounts.get(adaptedItem.id),
     state.items,
@@ -124,6 +132,12 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
     // Verificar si el restaurante está abierto
     if (!isOpen) {
       onRestaurantClosed?.();
+      return;
+    }
+
+    // #173: en el tope por persona, el aviso se ve en la página del platillo
+    if (atPurchaseCap) {
+      openDish();
       return;
     }
 

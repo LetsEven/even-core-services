@@ -32,6 +32,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import Loader from "@/components/UI/Loader";
 import { usePersonalItemDiscounts, conCarrito } from "@/hooks/usePersonalItemDiscounts";
+import { usePurchaseLimits, availableToAdd } from "@/hooks/usePurchaseLimits";
 
 // Pure helpers — defined outside component to avoid recreation on every render
 
@@ -85,6 +86,11 @@ export default function DishDetailPage() {
   const { selectedBranchNumber } = useBranch();
   const numericRestaurantId = restaurantId ? parseInt(restaurantId) : null;
   const personalDiscounts = usePersonalItemDiscounts(
+    numericRestaurantId && !isNaN(numericRestaurantId)
+      ? numericRestaurantId
+      : null,
+  );
+  const purchaseLimits = usePurchaseLimits(
     numericRestaurantId && !isNaN(numericRestaurantId)
       ? numericRestaurantId
       : null,
@@ -454,6 +460,30 @@ export default function DishDetailPage() {
     editingItem?.userDiscountId && editingItem.discountMaxQuantity != null
       ? editingItem.discountMaxQuantity
       : null;
+
+  // #173: piezas que todavía puede agregar este comensal (null = sin tope)
+  const purchaseCap = dishData
+    ? availableToAdd(
+        purchaseLimits.get(dishData.dish.id),
+        cartState.items,
+        dishData.dish.id,
+        isEditMode ? editCartItemId : null,
+      )
+    : null;
+  const purchaseExhausted = purchaseCap === 0;
+  const quantityCap =
+    topeEdicion != null && purchaseCap != null
+      ? Math.min(topeEdicion, purchaseCap)
+      : (topeEdicion ?? purchaseCap);
+  const atPurchaseCap =
+    purchaseCap != null && purchaseCap > 0 && dishQuantity >= purchaseCap;
+
+  // El tope puede llegar después de elegir cantidad: se ajusta hacia abajo
+  useEffect(() => {
+    if (purchaseCap != null && purchaseCap > 0 && dishQuantity > purchaseCap) {
+      setDishQuantity(purchaseCap);
+    }
+  }, [purchaseCap, dishQuantity]);
 
   // El descuento personal cubre una pieza por uso: las demás van a precio normal
   const piezasConDescuento =
@@ -1312,7 +1342,7 @@ export default function DishDetailPage() {
 
             {/* Bottom bar */}
             <div
-              className="fixed bottom-0 left-0 right-0 z-10 flex items-center gap-3 px-4 md:px-6 lg:px-8 pt-4 md:pt-5"
+              className="fixed bottom-0 left-0 right-0 z-10 flex flex-col gap-2 px-4 md:px-6 lg:px-8 pt-3 md:pt-4"
               style={{
                 paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
                 background: "rgba(255, 255, 255, 0.75)",
@@ -1320,7 +1350,15 @@ export default function DishDetailPage() {
                 WebkitBackdropFilter: "blur(20px)",
               }}
             >
-              {!isSubmitting && (
+              {(atPurchaseCap || purchaseExhausted) && !isSubmitting && (
+                <p className="text-center text-xs md:text-sm text-tone-500">
+                  {purchaseExhausted
+                    ? t("purchaseLimitExhausted")
+                    : t("purchaseLimitReached")}
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+              {!isSubmitting && !purchaseExhausted && (
                 <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
                   <button
                     onClick={() =>
@@ -1340,12 +1378,10 @@ export default function DishDetailPage() {
                     {dishQuantity}
                   </span>
                   <button
-                    disabled={
-                      (topeEdicion != null && dishQuantity >= topeEdicion)
-                    }
+                    disabled={quantityCap != null && dishQuantity >= quantityCap}
                     onClick={() =>
                       setDishQuantity((q) =>
-                        topeEdicion != null && q >= topeEdicion ? q : q + 1,
+                        quantityCap != null && q >= quantityCap ? q : q + 1,
                       )
                     }
                     className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
@@ -1359,9 +1395,9 @@ export default function DishDetailPage() {
                 onClick={
                   isEditMode ? handleUpdateAndReturn : handleAddToCartAndReturn
                 }
-                disabled={!isFormValid || isSubmitting}
+                disabled={!isFormValid || isSubmitting || purchaseExhausted}
                 className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
-                  dishData?.isOutOfStock
+                  dishData?.isOutOfStock || purchaseExhausted
                     ? "bg-tone-400 cursor-not-allowed opacity-60"
                     : isSubmitting
                       ? "bg-even-grass opacity-70 cursor-wait"
@@ -1376,13 +1412,16 @@ export default function DishDetailPage() {
                 <span className="text-base md:text-lg font-medium">
                   {dishData?.isOutOfStock
                     ? tc("productOutOfStock")
-                    : isSubmitting
+                    : purchaseExhausted
+                      ? t("purchaseLimitExhaustedCta")
+                      : isSubmitting
                       ? t(isEditMode ? "updatingCta" : "addingCta")
                       : t(isEditMode ? "updateCartCta" : "addToCartCta", {
                         amount: importeTotal.toFixed(2),
                       })}{" "}
                 </span>
               </button>
+              </div>
             </div>
           </div>
         </div>

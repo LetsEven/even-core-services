@@ -112,6 +112,7 @@
     "profileAlt": "Profile"
   },
   "CartView": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
     "minimumWarning": "The minimum purchase is ${amount}",
     "emptyCartHero": "Your cart is empty, add items and enjoy",
     "confirmYourOrder": "Confirm your order",
@@ -149,6 +150,9 @@
     "selectBetween": "Select {min} to {max}",
     "notesPlaceholder": "Allergies, special instructions, comments...",
     "addToCartCta": "Add • ${amount} MXN",
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
+    "purchaseLimitExhaustedCta": "You can't order more",
     "updateCartCta": "Update • ${amount} MXN",
     "addingCta": "Adding...",
     "updatingCta": "Updating...",
@@ -301,6 +305,8 @@
     "errorScan": "Error scanning the card. Please try again."
   },
   "ReorderModal": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
     "subtitle": "Select the items you'd like to reorder",
     "noItemsAvailable": "No items available to reorder",
     "subtotalLabel": "Subtotal:"

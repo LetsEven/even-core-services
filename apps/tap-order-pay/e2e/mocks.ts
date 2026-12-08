@@ -108,6 +108,8 @@ export async function mockTopApi(
     ["GET", /^\/restaurants\/\d+\/\d+\/[^/]+\/validate$/, { success: true, data: { valid: true } }],
     ["GET", /^\/restaurants\/\d+\/\d+\/complete$/, { success: true, data: { restaurant, menu } }],
     ["GET", /^\/restaurants\/\d+\/\d+\/order-flow-status$/, { success: true, data: { is_high_demand: false } }],
+    // Sin topes por carrito (#173)
+    ["GET", /^\/cart\/purchase-limits$/, { success: true, data: [] }],
     ["GET", /^\/cart$/, { success: true, data: cart }],
     [
       "GET",

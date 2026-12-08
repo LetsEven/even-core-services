@@ -30,6 +30,7 @@ import { useAuth } from "@/app/context/AuthContext";
 import { restaurantService } from "@/app/services/restaurant.service";
 import { getItemDisplayPrice } from "@/app/utils/commissionCalculator";
 import { usePersonalItemDiscounts, conCarrito } from "@/app/hooks/usePersonalItemDiscounts";
+import { usePurchaseLimits, availableToAdd } from "@/app/hooks/usePurchaseLimits";
 
 // Pure helpers — defined outside to avoid re-creation on every render
 
@@ -84,6 +85,7 @@ export default function DishDetailPage() {
   const personalDiscounts = usePersonalItemDiscounts(
     Number(restaurantId) || null,
   );
+  const purchaseLimits = usePurchaseLimits(Number(restaurantId) || null);
 
   const [localQuantity, setLocalQuantity] = useState(0);
   const [dishQuantity, setDishQuantity] = useState(1);
@@ -478,6 +480,34 @@ export default function DishDetailPage() {
       : null;
 
   const isEditMode = !!editCartItemId;
+
+  // #173: piezas que todavía caben en el carrito (null = sin tope)
+  const purchaseCap = useMemo(
+    () =>
+      dishData
+        ? availableToAdd(
+            purchaseLimits.get(dishData.dish.id),
+            state.items,
+            dishData.dish.id,
+            isEditMode ? editCartItemId : null,
+          )
+        : null,
+    [dishData, purchaseLimits, state.items, isEditMode, editCartItemId],
+  );
+  const purchaseExhausted = purchaseCap === 0;
+  const quantityCap =
+    topeEdicion != null && purchaseCap != null
+      ? Math.min(topeEdicion, purchaseCap)
+      : (topeEdicion ?? purchaseCap);
+  const atPurchaseCap =
+    purchaseCap != null && purchaseCap > 0 && dishQuantity >= purchaseCap;
+
+  // El tope puede llegar después de elegir cantidad: se ajusta hacia abajo
+  useEffect(() => {
+    if (purchaseCap != null && purchaseCap > 0 && dishQuantity > purchaseCap) {
+      setDishQuantity(purchaseCap);
+    }
+  }, [purchaseCap, dishQuantity]);
 
   const returnToCart = useCallback(() => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -1463,7 +1493,7 @@ export default function DishDetailPage() {
             </div>
 
             <div
-              className="fixed bottom-0 left-0 right-0 z-10 flex items-center gap-3 px-4 md:px-6 lg:px-8 pt-4 md:pt-5"
+              className="fixed bottom-0 left-0 right-0 z-10 flex flex-col gap-2 px-4 md:px-6 lg:px-8 pt-3 md:pt-4"
               style={{
                 paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
                 background: "rgba(255, 255, 255, 0.75)",
@@ -1472,6 +1502,15 @@ export default function DishDetailPage() {
               }}
             >
               {/* Contador */}
+              {(atPurchaseCap || purchaseExhausted) && (
+                <p className="text-center text-xs md:text-sm text-tone-500">
+                  {purchaseExhausted
+                    ? t("purchaseLimitExhausted")
+                    : t("purchaseLimitReached")}
+                </p>
+              )}
+              <div className="flex items-center gap-3">
+              {!purchaseExhausted && (
               <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
                 <button
                   onClick={() =>
@@ -1491,10 +1530,10 @@ export default function DishDetailPage() {
                   {dishQuantity}
                 </span>
                 <button
-                  disabled={topeEdicion != null && dishQuantity >= topeEdicion}
+                  disabled={quantityCap != null && dishQuantity >= quantityCap}
                   onClick={() =>
                     setDishQuantity((q) =>
-                      topeEdicion != null && q >= topeEdicion ? q : q + 1,
+                      quantityCap != null && q >= quantityCap ? q : q + 1,
                     )
                   }
                   className="w-12 h-12 md:w-14 md:h-14 flex items-center justify-center text-black text-xl font-light cursor-pointer active:scale-90 transition-transform disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100"
@@ -1502,15 +1541,16 @@ export default function DishDetailPage() {
                   +
                 </button>
               </div>
+              )}
 
               {/* Botón agregar */}
               <button
                 onClick={
                   isEditMode ? handleUpdateAndReturn : handleAddToCartAndReturn
                 }
-                disabled={!isFormValid}
+                disabled={!isFormValid || purchaseExhausted}
                 className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl transition-colors flex items-center justify-center ${
-                  dishData.isOutOfStock
+                  dishData.isOutOfStock || purchaseExhausted
                     ? "bg-tone-400 cursor-pointer active:scale-95 transition-transform"
                     : isFormValid
                       ? "bg-even-grass cursor-pointer active:scale-95 transition-transform"
@@ -1520,11 +1560,14 @@ export default function DishDetailPage() {
                 <span className="text-base md:text-lg font-medium">
                   {dishData.isOutOfStock
                     ? tc("productOutOfStock")
+                    : purchaseExhausted
+                      ? t("purchaseLimitExhaustedCta")
                     : t(isEditMode ? "updateCartCta" : "addToCartCta", {
                         amount: importeTotal.toFixed(2),
                       })}
                 </span>
               </button>
+              </div>
             </div>
           </div>
         </div>

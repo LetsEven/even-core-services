@@ -231,6 +231,9 @@
     "chooseAnother": "Por favor, elige otro platillo."
   },
   "DishPage": {
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
+    "purchaseLimitExhausted": "Ya tienes el máximo de este platillo en tu carrito",
+    "purchaseLimitExhaustedCta": "Ya no puedes pedir más",
     "dishNotFoundTitle": "Platillo no encontrado",
     "dishNotFoundMessage": "Este platillo no está disponible",
     "backToMenu": "Volver al menú",
@@ -325,6 +328,8 @@
     "paymentDetailsTitle": "Detalles del pago"
   },
   "ReorderModal": {
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
+    "purchaseLimitExhausted": "Ya tienes el máximo de este platillo en tu carrito",
     "subtitle": "Selecciona los artículos que deseas volver a ordenar",
     "noItemsAvailable": "No hay artículos disponibles para reordenar",
     "subtotalLabel": "Subtotal:"
@@ -335,6 +340,7 @@
     "continueCta": "Continuar"
   },
   "CartView": {
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
     "minimumWarning": "El mínimo de compra es de ${amount}",
     "emptyCartHero": "El carrito está vacío, agrega items y disfruta",
     "confirmYourOrder": "Confirma tu pedido",

@@ -151,7 +151,7 @@
     "notesPlaceholder": "Alergias, instrucciones especiales, comentarios...",
     "addToCartCta": "Agregar • ${amount} MXN",
     "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
-    "purchaseLimitExhausted": "Ya pediste lo máximo de este platillo",
+    "purchaseLimitExhausted": "Ya tienes el máximo de este platillo en tu carrito",
     "purchaseLimitExhaustedCta": "Ya no puedes pedir más",
     "updateCartCta": "Actualizar • ${amount} MXN",
     "addingCta": "Agregando...",
@@ -306,7 +306,7 @@
   },
   "ReorderModal": {
     "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
-    "purchaseLimitExhausted": "Ya pediste lo máximo de este platillo",
+    "purchaseLimitExhausted": "Ya tienes el máximo de este platillo en tu carrito",
     "subtitle": "Selecciona los artículos que deseas volver a ordenar",
     "noItemsAvailable": "No hay artículos disponibles para reordenar",
     "subtotalLabel": "Subtotal:"

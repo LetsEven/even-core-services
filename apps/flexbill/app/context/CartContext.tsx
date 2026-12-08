@@ -12,6 +12,10 @@ import React, {
 import { MenuItemData } from "../interfaces/menuItemData";
 import { cartApi, CartItem as ApiCartItem } from "../services/cartApi";
 import { invalidarDescuentosPersonales } from "../hooks/usePersonalItemDiscounts";
+import {
+  invalidatePurchaseLimits,
+  isPurchaseLimitError,
+} from "../hooks/usePurchaseLimits";
 import { useAuth } from "./AuthContext";
 import { useRestaurant } from "./RestaurantContext";
 
@@ -269,6 +273,15 @@ const CartContext = createContext<CartContextType | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(cartReducer, initialState);
 
+  // #173: al vaciarse el carrito (p. ej. tras pagar) lo comprado cambió
+  const hadItems = useRef(false);
+  useEffect(() => {
+    if (hadItems.current && state.items.length === 0) {
+      invalidatePurchaseLimits();
+    }
+    hadItems.current = state.items.length > 0;
+  }, [state.items.length]);
+
   // Cuando cambian las piezas con descuento personal, el menú vuelve a pedir cuántas quedan
   const piezasConDescuento = state.items
     .filter((i) => i.userDiscountId)
@@ -385,6 +398,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         });
       } else {
         console.error("Error adding item to cart:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         dispatch({
           type: "SET_CART",
           payload: {
@@ -501,6 +515,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       if (!response.success) {
         console.error("Error updating cart item:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         rollback();
         return false;
       }
@@ -526,6 +541,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       );
       if (!response.success) {
         console.error("Error updating quantity:", response.error);
+        if (isPurchaseLimitError(response)) invalidatePurchaseLimits();
         dispatch({
           type: "SET_CART",
           payload: {

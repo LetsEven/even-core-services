@@ -115,6 +115,8 @@ export async function mockPickAndGoApi(
     ["GET", /^\/restaurants\/\d+\/branches$/, { success: true, data: [branch] }],
     ["GET", /^\/restaurants\/\d+\/branches\/\d+\/validate$/, { success: true, data: { valid: true } }],
     ["GET", /^\/restaurants\/\d+\/\d+\/complete$/, { success: true, data: { restaurant, menu } }],
+    // Sin topes por carrito (#173)
+    ["GET", /^\/cart\/purchase-limits$/, { success: true, data: [] }],
     ["GET", /^\/cart$/, { success: true, data: cart }],
     [
       "GET",

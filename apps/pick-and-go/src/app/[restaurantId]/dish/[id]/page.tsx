@@ -461,7 +461,7 @@ export default function DishDetailPage() {
       ? editingItem.discountMaxQuantity
       : null;
 
-  // #173: piezas que todavía puede agregar este comensal (null = sin tope)
+  // #173: piezas que todavía caben en el carrito (null = sin tope)
   const purchaseCap = dishData
     ? availableToAdd(
         purchaseLimits.get(dishData.dish.id),

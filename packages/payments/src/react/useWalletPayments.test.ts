@@ -147,18 +147,27 @@ describe("useWalletPayments: órdenes", () => {
     expect(onOrderCreated).toHaveBeenCalledWith("apple", "ap_1");
   });
 
-  it("google.createOrderWhenUnavailable pide la orden de Google aunque esté no disponible (PG/FB); por defecto no", async () => {
+  it("no pide la orden de Google Pay donde no está disponible (iOS)", async () => {
     const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)");
-    const def = setup();
-    renderHook(() => useWalletPayments(def.opts));
-    await waitFor(() => expect(def.paymentService.createApplePayOrder).toHaveBeenCalled());
+    const { opts, paymentService } = setup();
+    renderHook(() => useWalletPayments(opts));
+    await waitFor(() => expect(paymentService.createApplePayOrder).toHaveBeenCalled());
     await act(async () => {});
-    expect(def.paymentService.createGooglePayOrder).not.toHaveBeenCalled();
-    sessionStorage.clear();
-    const pg = setup({ google: { createOrderWhenUnavailable: true } });
-    renderHook(() => useWalletPayments(pg.opts));
-    await waitFor(() => expect(pg.paymentService.createGooglePayOrder).toHaveBeenCalled());
+    expect(paymentService.createGooglePayOrder).not.toHaveBeenCalled();
     ua.mockRestore();
+  });
+
+  it("el botón queda listo en cuanto el SDK lo pinta, sin esperar el respaldo", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    document.body.innerHTML = '<div id="apple-pay-container"></div>';
+    const { opts } = setup({ google: { disabled: true } });
+    const { result } = renderHook(() => useWalletPayments(opts));
+    await waitFor(() => expect(apple.render).toHaveBeenCalled());
+    act(() => void apple.handlers.ready());
+    await act(async () => void vi.advanceTimersByTime(100));
+    expect(result.current.applePayReady).toBe(false);
+    document.getElementById("apple-pay-container")!.appendChild(document.createElement("button"));
+    await waitFor(() => expect(result.current.applePayReady).toBe(true), { timeout: 500 });
   });
 
   it("apple.disabled / google.disabled no piden orden", async () => {

@@ -112,6 +112,7 @@
     "profileAlt": "Perfil"
   },
   "CartView": {
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
     "minimumWarning": "El mínimo de compra es de ${amount}",
     "emptyCartHero": "El carrito está vacío, agrega items y disfruta",
     "confirmYourOrder": "Confirma tu pedido",
@@ -149,6 +150,9 @@
     "selectBetween": "Selecciona de {min} a {max}",
     "notesPlaceholder": "Alergias, instrucciones especiales, comentarios...",
     "addToCartCta": "Agregar • ${amount} MXN",
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
+    "purchaseLimitExhausted": "Ya pediste lo máximo de este platillo",
+    "purchaseLimitExhaustedCta": "Ya no puedes pedir más",
     "updateCartCta": "Actualizar • ${amount} MXN",
     "addingCta": "Agregando...",
     "updatingCta": "Actualizando...",
@@ -301,6 +305,8 @@
     "errorScan": "Error al escanear la tarjeta. Intenta de nuevo."
   },
   "ReorderModal": {
+    "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",
+    "purchaseLimitExhausted": "Ya pediste lo máximo de este platillo",
     "subtitle": "Selecciona los artículos que deseas volver a ordenar",
     "noItemsAvailable": "No hay artículos disponibles para reordenar",
     "subtotalLabel": "Subtotal:"

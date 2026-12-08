@@ -1,5 +1,6 @@
 "use client";
 
+import { usePurchaseLimits, availableToAdd } from "@/hooks/usePurchaseLimits";
 import { useRef, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
@@ -66,6 +67,10 @@ export default function CartView() {
 
   const { state, updateQuantity, orderNotes, setOrderNotes, updateOrderNotes } =
     useCart();
+  // #173: el platillo ya llegó al tope por persona con lo que hay en el carrito
+  const purchaseLimits = usePurchaseLimits(restaurantId);
+  const atPurchaseCap = (item: { id: number }) =>
+    availableToAdd(purchaseLimits.get(item.id), state.items, item.id) === 0;
   const { navigateWithRestaurantId } = useNavigation();
   const { isLoading, user, profile, refreshProfile } = useAuth();
   const [showPOSModal, setShowPOSModal] = useState(false);
@@ -315,6 +320,11 @@ export default function CartView() {
                                     customFields={item.customFields}
                                     note={item.specialInstructions}
                                   />
+                                  {atPurchaseCap(item) && (
+                                    <p className="text-xs md:text-sm text-tone-500 mt-1">
+                                      {t("purchaseLimitReached")}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                               <div className="shrink-0 text-right flex items-center justify-center gap-4 md:gap-5 lg:gap-6">
@@ -335,7 +345,7 @@ export default function CartView() {
                                   <Plus
                                     onClick={() =>
                                       !(
-                                        noPuedeSubir(item)
+                                        noPuedeSubir(item) || atPurchaseCap(item)
                                       ) &&
                                       item.cartItemId &&
                                       updateQuantity(
@@ -344,7 +354,7 @@ export default function CartView() {
                                       )
                                     }
                                     className={`size-4 md:size-5 lg:size-6 flex items-center justify-center text-black ${
-                                      noPuedeSubir(item)
+                                      noPuedeSubir(item) || atPurchaseCap(item)
                                         ? "opacity-20 cursor-not-allowed"
                                         : "cursor-pointer"
                                     }`}

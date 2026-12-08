@@ -779,9 +779,8 @@ export default function CardSelectionPage() {
         paymentType,
       );
     },
-    // Google Pay está apagado en FlexBill; FlexBill pide la orden aunque esté
-    // marcado como no disponible (R7).
-    google: { disabled: GOOGLE_PAY_DISABLED, createOrderWhenUnavailable: true },
+    // Google Pay está apagado en FlexBill.
+    google: { disabled: GOOGLE_PAY_DISABLED },
     onApplePaySuccess: async ({ orderId }) => {
       walletHold.markPaid();
       const mockPaymentId = `apple-pay-${Date.now()}`;

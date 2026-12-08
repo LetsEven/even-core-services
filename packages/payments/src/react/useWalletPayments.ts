@@ -117,12 +117,6 @@ export interface UseWalletPaymentsOptions {
     /** Google Pay apagado por la app. */
     disabled?: boolean;
     /**
-     * Pedir la orden de Google Pay aunque ya esté marcado como no disponible
-     * (iOS, Safari de escritorio). Es lo que hacen hoy Pick & Go y FlexBill;
-     * las demás apps no la piden. Se conserva tal cual (audit R7).
-     */
-    createOrderWhenUnavailable?: boolean;
-    /**
      * Id de pago que se entrega a `onGooglePaySuccess`: `"activity_id"` usa
      * `event.detail.activity_id` y cae a la orden; `"order_id"` (por defecto) siempre la orden.
      */
@@ -254,7 +248,6 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
   useEffect(() => stopGooglePay3dsWatch, []);
 
   const { canCreateOrders, orderKey } = options;
-  const googleOrderBlocked = options.google?.createOrderWhenUnavailable ? false : googlePayUnavailable;
   const sdkEnabled = options.sdkEnabled !== false;
 
   const isSecure = (o: UseWalletPaymentsOptions) =>
@@ -428,7 +421,7 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
     const o = optionsRef.current;
     if (o.google?.disabled) return;
     if (!canCreateOrders || typeof window === "undefined") return;
-    if (googleOrderBlocked) return;
+    if (googlePayUnavailable) return;
     if (googlePayListenersRef.current) return;
     googlePayListenersRef.current = true;
 
@@ -561,7 +554,7 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
         console.error("❌ Error inicializando Google Pay:", err);
       }
     })();
-  }, [canCreateOrders, orderKey, googleOrderBlocked]);
+  }, [canCreateOrders, orderKey, googlePayUnavailable]);
 
   return {
     applePayReady,

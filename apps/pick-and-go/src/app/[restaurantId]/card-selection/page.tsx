@@ -396,8 +396,7 @@ export default function CardSelectionPage() {
       },
     }),
     apple: { disabled: APPLE_PAY_DISABLED, label: restaurant?.name || "Even" },
-    // Pick & Go pide la orden de Google Pay aunque esté marcado no disponible (R7).
-    google: { disabled: GOOGLE_PAY_DISABLED, createOrderWhenUnavailable: true },
+    google: { disabled: GOOGLE_PAY_DISABLED },
     onApplePaySuccess: showWalletAnimation,
     onGooglePaySuccess: ({ token }) => {
       setGooglePayToken(token);

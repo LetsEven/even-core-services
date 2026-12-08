@@ -147,17 +147,13 @@ describe("useWalletPayments: órdenes", () => {
     expect(onOrderCreated).toHaveBeenCalledWith("apple", "ap_1");
   });
 
-  it("google.createOrderWhenUnavailable pide la orden de Google aunque esté no disponible (PG/FB); por defecto no", async () => {
+  it("no pide la orden de Google Pay donde no está disponible (iOS)", async () => {
     const ua = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)");
-    const def = setup();
-    renderHook(() => useWalletPayments(def.opts));
-    await waitFor(() => expect(def.paymentService.createApplePayOrder).toHaveBeenCalled());
+    const { opts, paymentService } = setup();
+    renderHook(() => useWalletPayments(opts));
+    await waitFor(() => expect(paymentService.createApplePayOrder).toHaveBeenCalled());
     await act(async () => {});
-    expect(def.paymentService.createGooglePayOrder).not.toHaveBeenCalled();
-    sessionStorage.clear();
-    const pg = setup({ google: { createOrderWhenUnavailable: true } });
-    renderHook(() => useWalletPayments(pg.opts));
-    await waitFor(() => expect(pg.paymentService.createGooglePayOrder).toHaveBeenCalled());
+    expect(paymentService.createGooglePayOrder).not.toHaveBeenCalled();
     ua.mockRestore();
   });
 

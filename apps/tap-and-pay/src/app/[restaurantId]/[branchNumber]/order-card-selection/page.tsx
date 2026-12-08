@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleAlert, Loader2, Plus, Trash2, X } from "lucide-react";
 import MenuHeaderBack from "@/app/components/headers/MenuHeaderBack";
+import { CardSelectionSkeleton } from "@/app/components/UI/Skeletons";
 import OrderAnimation from "@/app/components/UI/OrderAnimation";
 import { useOrderingAccess } from "@/app/hooks/useOrderingAccess";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
@@ -285,25 +286,7 @@ export default function OrderCardSelectionPage() {
     }
   };
 
-  if (!ready || !hasLoaded) {
-    return (
-      <div className="min-h-dvh bg-even-evergreen flex flex-col">
-        <MenuHeaderBack />
-        <div className="px-4 md:px-6 w-full flex-1 flex flex-col">
-          <div className="bg-even-evergreen rounded-t-4xl translate-y-7 z-0">
-            <div className="py-6 px-8">
-              <div className="h-8 w-3/4 bg-white/20 rounded-full mt-2 mb-6 animate-pulse" />
-            </div>
-          </div>
-          <div className="bg-white rounded-t-4xl flex-1 px-8 py-8 flex flex-col gap-4 z-10">
-            <div className="h-4 w-full bg-tone-200 rounded-full animate-pulse" />
-            <div className="h-12 w-full bg-tone-100 rounded-full animate-pulse" />
-            <div className="h-12 w-full bg-tone-100 rounded-full animate-pulse" />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (!ready || !hasLoaded) return <CardSelectionSkeleton header={<MenuHeaderBack />} />;
 
   return (
     <>

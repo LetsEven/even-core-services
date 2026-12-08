@@ -13,7 +13,6 @@ import { useEffect, useState } from "react";
 import { paymentService } from "@/app/services/payment.service";
 import MenuHeader from "@/app/components/headers/MenuHeader";
 import CardScanner from "@/app/components/CardScanner";
-import Loader from "@/app/components/UI/Loader";
 import { useAuth } from "@/app/context/AuthContext";
 import { getCardExpiryYears } from "@even/payments";
 
@@ -55,8 +54,10 @@ function AddCardContent() {
   const [expMonthIdx, setExpMonthIdx] = useState(0);
   const [expYearIdx, setExpYearIdx] = useState(0);
   const [cvv, setCvv] = useState("");
-  const [showScanner, setShowScanner] = useState(false);
-  const [isLoadingParams, setIsLoadingParams] = useState(true);
+  // Con scan=true el escáner abre desde el inicio
+  const [showScanner, setShowScanner] = useState(
+    () => searchParams.get("scan") === "true",
+  );
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{
     fullName?: string;
@@ -145,7 +146,8 @@ function AddCardContent() {
         const fromSavedCards = document.referrer.includes("/saved-cards");
 
         if (searchParams.get("returnTo") === "cards") {
-          navigateWithTable("/order?dashboard=cards");
+          const origin = searchParams.get("from") === "menu" ? "/menu" : "/order";
+          navigateWithTable(`${origin}?dashboard=cards`);
         } else if (fromSavedCards) {
           navigateWithTable("/saved-cards");
         } else {
@@ -231,19 +233,6 @@ function AddCardContent() {
       if (yIdx >= 0) setExpYearIdx(yIdx);
     }
   };
-
-  // Auto-abrir scanner si viene el parámetro scan=true
-  useEffect(() => {
-    const shouldAutoScan = searchParams.get("scan") === "true";
-    if (shouldAutoScan) {
-      setShowScanner(true);
-    }
-    setIsLoadingParams(false);
-  }, [searchParams]);
-
-  if (isLoadingParams) {
-    return <Loader />;
-  }
 
   return (
     <>
@@ -417,7 +406,7 @@ function AddCardContent() {
 
 export default function AddCardPage() {
   return (
-    <Suspense fallback={<Loader />}>
+    <Suspense fallback={<div className="min-h-dvh bg-even-evergreen" />}>
       <AddCardContent />
     </Suspense>
   );

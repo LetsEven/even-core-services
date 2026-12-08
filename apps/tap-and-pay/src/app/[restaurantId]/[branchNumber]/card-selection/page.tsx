@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/app/context/AuthContext";
 import { useGuest } from "@/app/context/GuestContext";
 import MenuHeader from "@/app/components/headers/MenuHeader";
+import { CardSelectionSkeleton } from "@/app/components/UI/Skeletons";
 import OrderAnimation from "@/app/components/UI/OrderAnimation";
 import {
   ensurePaymentApplied,
@@ -875,14 +876,7 @@ export default function CardSelectionPage() {
   }
 
   if (isLoadingInitial || authLoading) {
-    return (
-      <div className="min-h-dvh bg-even-evergreen flex flex-col">
-        <MenuHeader />
-        <div className="w-full flex-1 flex items-center justify-center">
-          <Loader2 className="size-10 text-white animate-spin" />
-        </div>
-      </div>
-    );
+    return <CardSelectionSkeleton header={<MenuHeader />} />;
   }
 
   return (

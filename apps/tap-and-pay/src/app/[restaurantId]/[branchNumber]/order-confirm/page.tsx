@@ -17,7 +17,11 @@ export default function OrderConfirmPage() {
   const tc = useTranslations("Common");
   const { ready } = useOrderingAccess();
   const { items, totalAmount: baseAmount, hasLoaded, isLoading } = useCart();
-  const { navigateWithTable } = useTableNavigation();
+  const { navigateWithTable, prefetchWithTable } = useTableNavigation();
+  // El siguiente paso se precarga para que abra al instante
+  useEffect(() => {
+    prefetchWithTable("/order-card-selection");
+  }, [prefetchWithTable]);
 
   const [tipPercentage, setTipPercentage] = useState(10);
   const [customTip, setCustomTip] = useState("");

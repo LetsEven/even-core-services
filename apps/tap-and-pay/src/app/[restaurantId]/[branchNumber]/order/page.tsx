@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   UserCircle,
   Check,
@@ -31,7 +31,7 @@ type PaidDish = DishOrder & {
   cartOrder?: { paidBy: string | null };
 };
 import { canOrder, cuentaAbierta } from "@/app/hooks/useOrderingAccess";
-import { lockScroll, unlockScroll } from "@/app/utils/scrollLock";
+import AccountSheet, { useAccountSheet } from "@/app/components/AccountSheet";
 import { BillSkeleton } from "@/app/components/UI/Skeletons";
 import { cartOrderService } from "@/app/services/cartOrder.service";
 import { avatarColor } from "@/app/utils/avatarColor";
@@ -72,11 +72,6 @@ function FotoPlatillo({ dish, apagada = false }: { dish: DishOrder; apagada?: bo
     </div>
   );
 }
-
-const AuthView = lazy(() => import("@/app/components/AuthView"));
-const DashboardView = lazy(() => import("@/app/components/DashboardView"));
-
-type DashboardTab = "profile" | "cards" | "history" | "support";
 
 // Botón de cuenta del header: foto o inicial con sesión, ícono sin ella.
 function AccountButton({
@@ -199,51 +194,9 @@ export default function OrderPage() {
     isLoading: authLoading,
     user,
     profile,
-    logout,
   } = useAuth();
 
-  // Modal de cuenta (login o dashboard), igual que en MenuView de los demás servicios.
-  const [showAccount, setShowAccount] = useState(false);
-  const [isAccountClosing, setIsAccountClosing] = useState(false);
-  const [dashboardTab, setDashboardTab] = useState<DashboardTab>("profile");
-
-  const closeAccount = () => {
-    setIsAccountClosing(true);
-    setTimeout(() => {
-      setShowAccount(false);
-      setIsAccountClosing(false);
-      setDashboardTab("profile");
-    }, 380);
-  };
-
-  // Cerrar con animación antes de limpiar la sesión, sin flash de AuthView.
-  const handleAccountLogout = () => {
-    setIsAccountClosing(true);
-    setTimeout(() => {
-      setShowAccount(false);
-      setIsAccountClosing(false);
-      logout();
-    }, 380);
-  };
-
-  // Regreso de "agregar tarjeta" (?dashboard=cards): abre la pestaña de tarjetas.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    const dashboard = url.searchParams.get("dashboard");
-    // "cards": regreso de agregar tarjeta; "profile": avatar del menú
-    if (dashboard === "cards" || dashboard === "profile") {
-      setDashboardTab(dashboard);
-      setShowAccount(true);
-      url.searchParams.delete("dashboard");
-      window.history.replaceState({}, "", url);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!showAccount) return;
-    lockScroll();
-    return unlockScroll;
-  }, [showAccount]);
+  const account = useAccountSheet();
   const { guestId } = useGuest();
   const { restaurant, setParams } = useRestaurant();
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
@@ -475,6 +428,11 @@ export default function OrderPage() {
   const mesa = state.tableNumber || searchParams.get("table") || "";
 
   // Si la mesa puede pedir, el menú ya está listo al tocar "+ Pedir"
+  const porPagar = (state.order?.remaining_amount ?? 0) > 0;
+  useEffect(() => {
+    if (porPagar) prefetchWithTable("/payment-options");
+  }, [porPagar, prefetchWithTable]);
+
   const puedePedir = canOrder(restaurant, state.order);
   useEffect(() => {
     if (!puedePedir) return;
@@ -504,66 +462,13 @@ export default function OrderPage() {
           <AccountButton
             isAuthenticated={isAuthenticated}
             profile={profile}
-            onClick={() => setShowAccount(true)}
+            onClick={account.open}
           />
         }
       />
 
-      {showAccount && (
-        <div>
-          <div
-            className="fixed inset-0 z-1000 bg-black/30 backdrop-blur-sm"
-            style={{
-              animation: isAccountClosing
-                ? "accountFadeOut 0.38s cubic-bezier(0.32, 0.72, 0, 1) forwards"
-                : "accountFadeIn 0.38s cubic-bezier(0.32, 0.72, 0, 1)",
-            }}
-            onClick={closeAccount}
-          />
-          <div
-            className="fixed inset-x-0 z-1000 flex flex-col rounded-t-3xl shadow-2xl border-t border-white/20"
-            style={{
-              top: "5%",
-              bottom: 0,
-              paddingBottom: "env(safe-area-inset-bottom)",
-              background: "rgba(255, 255, 255, 0.82)",
-              backdropFilter: "blur(24px)",
-              WebkitBackdropFilter: "blur(24px)",
-              animation: isAccountClosing
-                ? "accountSlideDown 0.38s cubic-bezier(0.32, 0.72, 0, 1) forwards"
-                : "accountSlideUp 0.38s cubic-bezier(0.32, 0.72, 0, 1)",
-            }}
-          >
-            <div className="flex justify-center pt-3 pb-1 shrink-0">
-              <div className="w-10 h-1 rounded-full bg-tone-300/80" />
-            </div>
-            <Suspense fallback={null}>
-              {isAuthenticated && profile?.firstName ? (
-                <div className="flex-1 min-h-0">
-                  <DashboardView
-                    onClose={closeAccount}
-                    onLogout={handleAccountLogout}
-                    initialTab={dashboardTab}
-                  />
-                </div>
-              ) : (
-                <AuthView onClose={closeAccount} />
-              )}
-            </Suspense>
-          </div>
-          <style>{`
-            @keyframes accountSlideUp {
-              from { transform: translateY(100%); opacity: 0.6; }
-              to   { transform: translateY(0);    opacity: 1; }
-            }
-            @keyframes accountSlideDown {
-              from { transform: translateY(0);    opacity: 1; }
-              to   { transform: translateY(100%); opacity: 0.6; }
-            }
-            @keyframes accountFadeIn { from { opacity: 0; } to { opacity: 1; } }
-            @keyframes accountFadeOut { from { opacity: 1; } to { opacity: 0; } }
-          `}</style>
-        </div>
+      {account.isOpen && (
+        <AccountSheet initialTab={account.tab} onClose={account.close} />
       )}
 
       <div className="px-4 md:px-6 lg:px-8 w-full flex-1 flex flex-col">

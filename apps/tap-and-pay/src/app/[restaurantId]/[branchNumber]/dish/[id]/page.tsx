@@ -34,9 +34,17 @@ export default function DishPage() {
   const { ready, restaurant } = useOrderingAccess();
   const { navigateWithTable } = useTableNavigation();
   const { addItem } = useCart();
-  const [dish, setDish] = useState<MenuItem | null | undefined>(undefined);
+  // Viniendo del menú, el platillo ya está en memoria: sin skeleton
+  const [dish, setDish] = useState<MenuItem | null | undefined>(() =>
+    cartOrderService
+      .menuEnMemoria(Number(params.restaurantId), Number(params.branchNumber))
+      ?.flatMap((s) => s.items || [])
+      .find((i) => i.id === dishId),
+  );
   const [selecciones, setSelecciones] = useState<Record<string, Seleccion>>({});
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
+    dish ? Object.fromEntries(parseCustomFields(dish.custom_fields).map((f) => [f.id, true])) : {},
+  );
   const [cantidad, setCantidad] = useState(1);
   const [notas, setNotas] = useState("");
   const [notesOpen, setNotesOpen] = useState(false);

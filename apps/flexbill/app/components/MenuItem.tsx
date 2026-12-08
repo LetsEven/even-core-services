@@ -17,6 +17,7 @@ import OutOfStockModal from "@/app/components/OutOfStockModal";
 import { rememberMenuPosition } from "@even/ui";
 import { getItemDisplayPrice } from "@/app/utils/commissionCalculator";
 import { usePersonalItemDiscounts, conCarrito } from "@/app/hooks/usePersonalItemDiscounts";
+import { usePurchaseLimits, availableToAdd } from "@/app/hooks/usePurchaseLimits";
 
 interface MenuItemProps {
   item: MenuItemDB | MenuItemData;
@@ -58,6 +59,13 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
   const { isOpen, restaurant, restaurantId } = useRestaurant();
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
   const personalDiscounts = usePersonalItemDiscounts(restaurantId);
+  const purchaseLimits = usePurchaseLimits(restaurantId);
+  const atPurchaseCap =
+    availableToAdd(
+      purchaseLimits.get(adaptedItem.id),
+      state.items,
+      adaptedItem.id,
+    ) === 0;
   const personalDiscount = conCarrito(
     personalDiscounts.get(adaptedItem.id),
     state.items,
@@ -128,6 +136,12 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
 
     if (!isOpen) {
       onRestaurantClosed?.();
+      return;
+    }
+
+    // #173: en el tope por persona, el aviso se ve en la página del platillo
+    if (atPurchaseCap) {
+      openDish();
       return;
     }
 

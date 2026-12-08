@@ -12,6 +12,7 @@ import { useIsOffSchedule } from "../../hooks/useCartAvailability";
 import RestaurantClosedModal from "../RestaurantClosedModal";
 import OutOfStockModal from "../OutOfStockModal";
 import { ItemCustomizations } from "@even/ui/diner";
+import { usePurchaseLimits, availableToAdd } from "@/hooks/usePurchaseLimits";
 
 interface ReorderModalProps {
   isOpen: boolean;
@@ -32,6 +33,10 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
   const { navigateWithTable } = useTableNavigation();
   const { isOpen: restaurantIsOpen, restaurant, menu } = useRestaurant();
   const showImages = !!restaurant && restaurant.menu_show_images !== false;
+  // #173: piezas que todavía puede agregar de cada platillo (null = sin tope)
+  const purchaseLimits = usePurchaseLimits(restaurant?.id ?? null);
+  const availableFor = (menuItemId: number) =>
+    availableToAdd(purchaseLimits.get(menuItemId), cartState.items, menuItemId);
 
   const [showClosedModal, setShowClosedModal] = useState(false);
   const [showOutOfStockModal, setShowOutOfStockModal] = useState(false);
@@ -125,6 +130,7 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
     }
     const cartItem = getCartItem(item.menu_item_id);
     if (!cartItem || cartItem.quantity === 0) {
+      if (availableFor(item.menu_item_id) === 0) return;
       await addItem(toMenuItem(item), 1, item.special_instructions);
     }
   };
@@ -149,6 +155,7 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
       setShowOutOfStockModal(true);
       return;
     }
+    if (availableFor(item.menu_item_id) === 0) return;
     const cartItem = getCartItem(item.menu_item_id);
     if (cartItem?.cartItemId) {
       await updateQuantity(cartItem.cartItemId, cartItem.quantity + 1);
@@ -244,6 +251,7 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
                   const cartItem = getCartItem(item.menu_item_id);
                   const qty = cartItem?.quantity ?? 0;
                   const isSelected = qty > 0;
+                  const atPurchaseCap = availableFor(item.menu_item_id) === 0;
                   const itemIsOutOfStock = outOfStockIds.has(item.menu_item_id);
 
                   const customFields = item.custom_fields as
@@ -336,6 +344,13 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
                         <p className="text-xs md:text-sm text-white/60 mt-1">
                           ${(precioDe(item.menu_item_id, item.price) + (item.extra_price || 0)).toFixed(2)}
                         </p>
+                        {atPurchaseCap && (
+                          <p className="text-xs md:text-sm text-white/70 mt-1">
+                            {isSelected
+                              ? t("purchaseLimitReached")
+                              : t("purchaseLimitExhausted")}
+                          </p>
+                        )}
                       </div>
 
                       {/* Quantity controls */}
@@ -356,7 +371,7 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
                           </span>
                           <button
                             onClick={(e) => handleIncrement(e, item)}
-                            disabled={cartState.isLoading}
+                            disabled={cartState.isLoading || atPurchaseCap}
                             className="flex items-center justify-center size-7 md:size-8 rounded-full hover:bg-white/10 transition-colors disabled:opacity-30"
                           >
                             <Plus className="size-4 md:size-5 text-white" />

@@ -10,6 +10,8 @@ export interface ApiResponse<T> {
   data?: T;
   message?: string;
   error?: string;
+  // Código del backend (p. ej. purchase_limit_exceeded, #173)
+  code?: string;
 }
 
 export interface CartItem {
@@ -119,7 +121,15 @@ class CartApiService {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || data.error || "API request failed");
+        const message = String(
+          data.message || data.error?.message || data.error || "API request failed",
+        );
+        console.error("Cart API Error:", message);
+        return {
+          success: false,
+          error: message,
+          code: data.code ?? data.error?.code,
+        };
       }
 
       return data;

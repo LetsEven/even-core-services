@@ -39,12 +39,15 @@ export type PurchaseLimitsService = ReturnType<
 >;
 
 /** ¿La respuesta del backend es el 409 del tope por comensal? */
-export function isPurchaseLimitError(
-  response: Pick<ApiResponse<unknown>, "error"> & { code?: string },
-): boolean {
+// Acepta cualquier respuesta: cada app tiene su propio tipo de ApiResponse
+export function isPurchaseLimitError(response: unknown): boolean {
+  if (!response || typeof response !== "object") return false;
+  const r = response as { code?: unknown; error?: unknown };
+  if (r.code === PURCHASE_LIMIT_CODE) return true;
   return (
-    response.code === PURCHASE_LIMIT_CODE ||
-    response.error?.code === PURCHASE_LIMIT_CODE
+    !!r.error &&
+    typeof r.error === "object" &&
+    (r.error as { code?: unknown }).code === PURCHASE_LIMIT_CODE
   );
 }
 

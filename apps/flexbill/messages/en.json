@@ -62,6 +62,7 @@
     "paidLabel": "Paid ${amount}"
   },
   "CartView": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
     "emptyCartHero": "Your cart is empty, add items and enjoy",
     "confirmYourOrder": "Confirm your order",
     "myCart": "My cart",
@@ -82,6 +83,9 @@
     "unavailableBadge": "Not available now"
   },
   "DishPage": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
+    "purchaseLimitExhaustedCta": "You can't order more",
     "errorLoadingTitle": "Error loading",
     "errorLoadingMessage": "We couldn't load the dish",
     "tryAgainLater": "Please try again later",
@@ -324,6 +328,8 @@
     "loadingName": "Loading..."
   },
   "ReorderModal": {
+    "purchaseLimitReached": "That's the most you can order of this dish",
+    "purchaseLimitExhausted": "You've already ordered the most you can of this dish",
     "subtitle": "Select the items you'd like to reorder",
     "noItemsAvailable": "No items available to reorder",
     "subtotalLabel": "Subtotal:",

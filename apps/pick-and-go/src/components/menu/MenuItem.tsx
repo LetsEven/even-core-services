@@ -16,6 +16,8 @@ import OutOfStockModal from "../OutOfStockModal";
 import { rememberMenuPosition } from "@even/ui";
 import { usePurchaseLimits, availableToAdd } from "../../hooks/usePurchaseLimits";
 import { usePersonalItemDiscounts, conCarrito } from "../../hooks/usePersonalItemDiscounts";
+import { useBranch } from "../../context/BranchContext";
+import { inventoryService } from "../../services/inventory.service";
 
 interface MenuItemProps {
   item: MenuItemDB | MenuItemData;
@@ -41,6 +43,7 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
       images: dbItem.image_url ? [dbItem.image_url] : [],
       discount: dbItem.discount,
       features: [], // Los custom_fields podrían mapearse aquí si es necesario
+      pricingUnit: dbItem.pricing_unit ?? "unit",
     };
   }, [item]);
   const { state, addItem, decrementItem } = useCart();
@@ -66,6 +69,9 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
     adaptedItem.discount || 0,
     personalDiscount?.percentage || 0,
   );
+  // Por kilo: se elige la pieza en el platillo
+  const porKilo = adaptedItem.pricingUnit === "kg";
+  const unidad = porKilo ? " / kg" : "";
   const plusButtonRef = useRef<HTMLDivElement>(null);
   const [localQuantity, setLocalQuantity] = useState(0);
   const [isPulsing, setIsPulsing] = useState(false);
@@ -99,9 +105,27 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
 
   const cardRef = useRef<HTMLDivElement>(null);
 
+  // Existencias de Cedasa: se piden al tocar la tarjeta, antes de navegar
+  const { selectedBranchNumber } = useBranch();
+  const precargarExistencias = () => {
+    if (!restaurantId || !selectedBranchNumber) return;
+    inventoryService
+      .getDishStock(
+        adaptedItem.id,
+        Number(restaurantId),
+        Number(selectedBranchNumber),
+      )
+      .catch(() => {});
+  };
+
   const openDish = () => {
+    precargarExistencias();
     if (cardRef.current) {
-      rememberMenuPosition(String(restaurantId), String(adaptedItem.id), cardRef.current);
+      rememberMenuPosition(
+        String(restaurantId),
+        String(adaptedItem.id),
+        cardRef.current,
+      );
     }
     navigateToDish(adaptedItem.id);
   };
@@ -137,6 +161,12 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
 
     // #173: en el tope por carrito, el aviso se ve en la página del platillo
     if (atPurchaseCap) {
+      openDish();
+      return;
+    }
+
+    if (porKilo) {
+      setIsPulsing(true);
       openDish();
       return;
     }
@@ -253,6 +283,7 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
           ref={cardRef}
           data-menu-item-id={adaptedItem.id}
           className="border-b border-tone-300 py-3 md:py-4 cursor-pointer"
+          onPointerDown={precargarExistencias}
           onClick={handleImageClick}
         >
           <div className="flex items-center gap-3 md:gap-4">
@@ -269,6 +300,7 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
                   )}
                   <span className="text-base md:text-lg lg:text-xl font-medium text-black">
                     ${finalPrice.toFixed(2)}
+                    {unidad}
                   </span>
                 </div>
               </div>
@@ -301,7 +333,9 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
               >
                 <Minus
                   className={`size-4 md:size-5 flex-shrink-0 transition-transform duration-300 ${displayQuantity > 0 ? "cursor-pointer rotate-0" : "-rotate-90"}`}
-                  onClick={displayQuantity > 0 ? handleRemoveFromCart : undefined}
+                  onClick={
+                    displayQuantity > 0 ? handleRemoveFromCart : undefined
+                  }
                 />
                 <p
                   key={displayQuantity}
@@ -334,6 +368,7 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
         ref={cardRef}
         data-menu-item-id={adaptedItem.id}
         className="border-b border-tone-300 py-4 md:py-6 lg:py-7 relative"
+        onPointerDown={precargarExistencias}
         onClick={handleImageClick}
       >
         <div className="flex items-center gap-4 md:gap-5 lg:gap-6">
@@ -428,12 +463,12 @@ function MenuItem({ item, onRestaurantClosed }: MenuItemProps) {
                       adaptedItem.price *
                       (1 - effectiveDiscount / 100)
                     ).toFixed(2)}{" "}
-                    MXN
+                    MXN{unidad}
                   </div>
                 </div>
               ) : (
                 <span className="text-base md:text-lg lg:text-xl text-black">
-                  ${adaptedItem.price.toFixed(2)} MXN
+                  ${adaptedItem.price.toFixed(2)} MXN{unidad}
                 </span>
               )}
             </div>

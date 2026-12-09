@@ -34,6 +34,8 @@ export interface MenuItem {
   custom_fields: CustomField[];
   is_available: boolean;
   is_out_of_stock?: boolean;
+  // "kg": precio por kilo, se elige la pieza exacta (modo carnicería)
+  pricing_unit?: "unit" | "kg";
   display_order: number;
   created_at: string;
   updated_at: string;
@@ -67,4 +69,8 @@ export interface MenuItemData {
   userDiscountId?: string | null;
   // Línea con descuento personal: máximo de piezas (null = sin tope)
   discountMaxQuantity?: number | null;
+  pricingUnit?: "unit" | "kg";
+  // Pieza de peso variable en el carrito (modo carnicería)
+  weightKg?: number | null;
+  lotId?: string | null;
 }

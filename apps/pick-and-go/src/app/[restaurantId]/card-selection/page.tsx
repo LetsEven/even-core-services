@@ -5,7 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { useNavigation } from "@/hooks/useNavigation";
 import { usePayment } from "@/context/PaymentContext";
 import { useRestaurant } from "@/context/RestaurantContext";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { buildChargeRequest, computeMsiTotal, MINIMUM_AMOUNT } from "@even/payments";
 import { useSavedCardCharge, useWalletPayments } from "@even/payments/react";
@@ -34,6 +34,13 @@ import { useAgentStatus } from "@/hooks/useAgentStatus";
 import { useMsiConfig } from "@/hooks/useMsiConfig";
 import RestaurantClosedModal from "@/components/RestaurantClosedModal";
 import { useCartAvailability } from "@/hooks/useCartAvailability";
+import {
+  inventoryService,
+  type HoldResult,
+} from "@/services/inventory.service";
+import InventoryHoldSheet, {
+  type HoldSheetState,
+} from "@/components/InventoryHoldSheet";
 import {
   clearStoredPaymentIntent,
 } from "@/utils/paymentIdempotency";
@@ -81,6 +88,7 @@ export default function CardSelectionPage() {
     orderNotes,
     updateOrderNotes,
     updateQuantity,
+    refreshCart,
   } = useCart();
   const {
     block: cartBlock,
@@ -94,6 +102,122 @@ export default function CardSelectionPage() {
     else if (cartBlock === "unavailable") setShowUnavailableModal(true);
   };
   const { navigateWithRestaurantId, branchNumber } = useNavigation();
+
+  // Modo carnicería: al entrar a pagar se aparta el inventario en el POS
+  const tInv = useTranslations("InventoryHoldSheet");
+  const [holdSheet, setHoldSheet] = useState<HoldSheetState | null>(null);
+  const [holdPending, setHoldPending] = useState(false);
+  const [holdBusy, setHoldBusy] = useState(false);
+  const holdResultRef = useRef<HoldResult | null>(null);
+  const holdStartedRef = useRef(false);
+  const holdRenewRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdBranch = Number(selectedBranchNumber || branchNumber) || null;
+
+  const apartarInventario = useCallback(async () => {
+    const rid = Number(restaurantId);
+    if (!rid || !holdBranch) return;
+    setHoldPending(true);
+    const r = await inventoryService.hold(rid, holdBranch);
+    setHoldPending(false);
+    holdResultRef.current = r;
+    if (!r?.applies) return;
+    if (!r.ok) {
+      if (r.reason === "sin_existencia") {
+        setHoldSheet({
+          kind: "unavailable",
+          lines: (r.unavailable || []).map((u) => {
+            const ci = cartState.items.find(
+              (c) => c.cartItemId === u.cartItemId,
+            );
+            return {
+              name: ci?.name ?? "",
+              detail: u.lotId
+                ? tInv("pieceTaken", {
+                    weight: Number(u.weightKg ?? ci?.weightKg ?? 0).toFixed(3),
+                  })
+                : u.available > 0
+                  ? tInv("notEnough", { count: u.available })
+                  : tInv("noLongerAvailable"),
+            };
+          }),
+        });
+      } else if (r.reason === "descuento_no_aplica") {
+        setHoldSheet({
+          kind: "discount_not_allowed",
+          lines: (r.unavailable || []).map((u) => ({
+            name:
+              cartState.items.find((c) => c.cartItemId === u.cartItemId)
+                ?.name ?? "",
+            detail: "",
+          })),
+        });
+      } else if (r.reason === "pos_rechazo") {
+        setHoldSheet({ kind: "store_rejected" });
+      } else {
+        setHoldSheet({ kind: "store_unavailable" });
+      }
+      return;
+    }
+    if (r.priceChanges?.length) {
+      await refreshCart();
+      setHoldSheet({ kind: "price_changed" });
+    }
+    // El cobro (3DS, Apple Pay) puede tardar más que el apartado
+    if (holdRenewRef.current) clearInterval(holdRenewRef.current);
+    holdRenewRef.current = setInterval(
+      () => inventoryService.extendHold(rid, holdBranch),
+      120000,
+    );
+  }, [restaurantId, holdBranch, cartState.items, refreshCart, tInv]);
+
+  useEffect(() => {
+    if (holdStartedRef.current) return;
+    if (!cartState.hasLoaded || cartState.items.length === 0) return;
+    holdStartedRef.current = true;
+    apartarInventario();
+  }, [cartState.hasLoaded, cartState.items.length, apartarInventario]);
+
+  useEffect(
+    () => () => {
+      if (holdRenewRef.current) clearInterval(holdRenewRef.current);
+    },
+    [],
+  );
+
+  // Quita del carrito lo que ya no se pudo apartar
+  const quitarNoDisponibles = async () => {
+    for (const u of holdResultRef.current?.unavailable || []) {
+      const ci = cartState.items.find((c) => c.cartItemId === u.cartItemId);
+      if (!ci?.cartItemId) continue;
+      // Pieza o línea con descuento (sin `available`): se quita completa
+      await updateQuantity(
+        ci.cartItemId,
+        u.lotId || u.available == null ? 0 : u.available,
+      );
+    }
+  };
+
+  const handleHoldChoosePiece = async () => {
+    setHoldBusy(true);
+    const primera = holdResultRef.current?.unavailable?.[0];
+    await quitarNoDisponibles();
+    setHoldBusy(false);
+    setHoldSheet(null);
+    navigateWithRestaurantId(
+      primera?.lotId && primera.menuItemId
+        ? `/dish/${primera.menuItemId}`
+        : "/cart",
+    );
+  };
+
+  const handleHoldRemove = async () => {
+    setHoldBusy(true);
+    await quitarNoDisponibles();
+    await refreshCart();
+    setHoldBusy(false);
+    setHoldSheet(null);
+    apartarInventario();
+  };
   const { paymentMethods, deletePaymentMethod } = usePayment();
   const { user, profile } = useAuth();
   const { guestId } = useGuest();
@@ -257,6 +381,7 @@ export default function CardSelectionPage() {
   }, [provider, isLoadingProvider, restaurantId]);
 
   const handleInitiatePayment = (): void => {
+    if (holdPending || holdSheet) return;
     if (isPOSBlocked) {
       setPosModalReason(isTurnoClosed ? "turno_closed" : "agent_disconnected");
       setShowPOSModal(true);
@@ -1292,10 +1417,11 @@ export default function CardSelectionPage() {
                       !isPOSBlocked && (
                         <div className="relative w-full h-[48px]">
                           <div id="apple-pay-container" className="w-full" />
-                          {cartBlock && (
+                          {/* Carrito bloqueado o inventario apartándose: el SDK no recibe el toque */}
+                          {(cartBlock || holdPending || !!holdSheet) && (
                             <div
-                              className="absolute inset-0 z-10 cursor-pointer"
-                              onClick={openCartBlockModal}
+                              className={`absolute inset-0 z-10 ${cartBlock ? "cursor-pointer" : "cursor-wait"}`}
+                              onClick={cartBlock ? openCartBlockModal : undefined}
                             />
                           )}
                           {!applePayReady && (
@@ -1325,10 +1451,11 @@ export default function CardSelectionPage() {
                       !isPOSBlocked && (
                         <div className="relative w-full h-[48px]">
                           <div id="google-pay-container" className="w-full" />
-                          {cartBlock && (
+                          {/* Carrito bloqueado o inventario apartándose: el SDK no recibe el toque */}
+                          {(cartBlock || holdPending || !!holdSheet) && (
                             <div
-                              className="absolute inset-0 z-10 cursor-pointer"
-                              onClick={openCartBlockModal}
+                              className={`absolute inset-0 z-10 ${cartBlock ? "cursor-pointer" : "cursor-wait"}`}
+                              onClick={cartBlock ? openCartBlockModal : undefined}
                             />
                           )}
                           {!googlePayReady && (
@@ -1709,6 +1836,18 @@ export default function CardSelectionPage() {
           </div>
         </div>
       )}
+      <InventoryHoldSheet
+        state={holdSheet}
+        busy={holdBusy}
+        onChoosePiece={handleHoldChoosePiece}
+        onRemove={handleHoldRemove}
+        onAcknowledge={() => setHoldSheet(null)}
+        onBackToMenu={() => navigateWithRestaurantId("/menu")}
+        onRetry={() => {
+          setHoldSheet(null);
+          apartarInventario();
+        }}
+      />
       <POSBlockedModal
         isOpen={showPOSModal}
         onClose={() => setShowPOSModal(false)}

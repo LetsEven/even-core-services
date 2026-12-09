@@ -68,6 +68,8 @@ function convertApiItemToCartItem(apiItem: ApiCartItem): CartItem {
     promoDiscountPercentage: apiItem.promoDiscountPercentage ?? null,
     userDiscountId: apiItem.userDiscountId || null,
     discountMaxQuantity: apiItem.discountMaxQuantity ?? null,
+    weightKg: apiItem.weightKg ?? null,
+    lotId: apiItem.lotId ?? null,
   };
 }
 

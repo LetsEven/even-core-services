@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useTranslations } from "next-intl";
 import { useCart } from "@/context/CartContext";
 import { useTableNavigation } from "@/hooks/useTableNavigation";
@@ -23,6 +24,7 @@ export default function OrderConfirmPage() {
   const [tipPercentage, setTipPercentage] = useState(10);
   const [customTip, setCustomTip] = useState("");
   const [showCustomTipInput, setShowCustomTipInput] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   const [isLoadingInitial, setIsLoadingInitial] = useState(true);
 
   const tipAmount = useMemo(() => {
@@ -76,6 +78,7 @@ export default function OrderConfirmPage() {
   };
 
   const handleContinue = () => {
+    setIsNavigating(true);
     navigateWithTable(`/card-selection?tipAmount=${tipAmount.toFixed(2)}`);
   };
 
@@ -257,13 +260,14 @@ export default function OrderConfirmPage() {
             {/* Botón continuar */}
             <button
               onClick={handleContinue}
-              disabled={isUnderMinimum}
-              className={`w-full text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 ${
+              disabled={isUnderMinimum || isNavigating}
+              className={`w-full flex items-center justify-center gap-2 text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 ${
                 isUnderMinimum
                   ? "bg-even-grass opacity-50 cursor-not-allowed"
                   : "bg-even-grass animate-pulse-button"
               }`}
             >
+              {isNavigating && <AsteriskSpinner />}
               {t("continueCta")}
             </button>
           </div>

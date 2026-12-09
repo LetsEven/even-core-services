@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { ArrowLeft, Phone, User, ChevronDown } from "lucide-react";
@@ -331,7 +332,14 @@ export default function AuthPage() {
               disabled={loading || !phoneNumber || phoneNumber.length < 8}
               className="w-full bg-black hover:bg-warm-950 text-white py-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {loading ? t("sending") : t("sendCode")}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <AsteriskSpinner />
+                  {t("sending")}
+                </span>
+              ) : (
+                t("sendCode")
+              )}
             </button>
           </form>
         )}
@@ -358,11 +366,14 @@ export default function AuthPage() {
               disabled={loading || sendingCode || otp.length !== 6}
               className="w-full bg-black hover:bg-warm-950 text-white py-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {sendingCode
-                  ? t("sending")
-                  : loading
-                    ? t("verifying")
-                    : t("verifyCode")}
+              {sendingCode || loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <AsteriskSpinner />
+                  {sendingCode ? t("sending") : t("verifying")}
+                </span>
+              ) : (
+                t("verifyCode")
+              )}
             </button>
 
             {/* Resend Button */}
@@ -461,7 +472,14 @@ export default function AuthPage() {
               disabled={loading || !firstName || age === "" || !acceptedTerms}
               className="w-full bg-black hover:bg-warm-950 text-white py-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-6"
             >
-              {loading ? t("saving") : t("continueCta")}
+              {loading ? (
+                <span className="flex items-center justify-center gap-2">
+                  <AsteriskSpinner />
+                  {t("saving")}
+                </span>
+              ) : (
+                t("continueCta")
+              )}
             </button>
           </form>
         )}

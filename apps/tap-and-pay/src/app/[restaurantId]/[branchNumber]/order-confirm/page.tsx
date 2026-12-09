@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
@@ -26,6 +27,7 @@ export default function OrderConfirmPage() {
   const [tipPercentage, setTipPercentage] = useState(10);
   const [customTip, setCustomTip] = useState("");
   const [showCustomTipInput, setShowCustomTipInput] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
 
   const tipAmount = useMemo(() => {
     if (customTip && parseFloat(customTip) > 0) return parseFloat(customTip);
@@ -171,12 +173,16 @@ export default function OrderConfirmPage() {
 
             <button
               type="button"
-              onClick={() => navigateWithTable(`/order-card-selection?tipAmount=${tipAmount.toFixed(2)}`)}
-              disabled={isUnderMinimum}
-              className={`w-full text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 bg-even-grass ${
+              onClick={() => {
+                setIsNavigating(true);
+                navigateWithTable(`/order-card-selection?tipAmount=${tipAmount.toFixed(2)}`);
+              }}
+              disabled={isUnderMinimum || isNavigating}
+              className={`w-full flex items-center justify-center gap-2 text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 bg-even-grass ${
                 isUnderMinimum ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
               }`}
             >
+              {isNavigating && <AsteriskSpinner />}
               {t("continueCta")}
             </button>
           </div>

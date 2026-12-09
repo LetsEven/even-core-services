@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useState, useEffect } from "react";
 import { ArrowLeft, Phone, User, ChevronDown } from "lucide-react";
 import Flag from "react-world-flags";
@@ -374,7 +375,14 @@ export default function AuthView({ onClose }: AuthViewProps) {
                 disabled={loading || !phoneNumber || phoneNumber.length < 8}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3 rounded-full font-medium transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed"
               >
-                {loading ? t("sending") : t("sendCode")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("sending")}
+                  </span>
+                ) : (
+                  t("sendCode")
+                )}
               </button>
             </form>
           )}
@@ -400,7 +408,14 @@ export default function AuthView({ onClose }: AuthViewProps) {
                 disabled={loading || otp.length !== 6}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3 rounded-full font-medium transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed"
               >
-                {loading ? t("verifying") : t("verifyCode")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("verifying")}
+                  </span>
+                ) : (
+                  t("verifyCode")
+                )}
               </button>
               <div className="text-center">
                 <button
@@ -490,7 +505,14 @@ export default function AuthView({ onClose }: AuthViewProps) {
                 disabled={loading || !firstName || age === "" || !acceptedTerms}
                 className="w-full bg-even-grass text-even-evergreen hover:opacity-90 py-3 rounded-full transition-opacity disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed mt-6"
               >
-                {loading ? t("saving") : t("continueCta")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("saving")}
+                  </span>
+                ) : (
+                  t("continueCta")
+                )}
               </button>
             </form>
           )}

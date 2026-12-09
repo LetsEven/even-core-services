@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useCart } from "@/context/CartContext";
@@ -75,6 +76,7 @@ export default function DishDetailPage() {
   const personalDiscounts = usePersonalItemDiscounts(ctxRestaurantId);
   const purchaseLimits = usePurchaseLimits(ctxRestaurantId);
   const [localQuantity, setLocalQuantity] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [dishQuantity, setDishQuantity] = useState(1);
   const [isPulsing, setIsPulsing] = useState(false);
   const [specialInstructions, setSpecialInstructions] = useState("");
@@ -619,8 +621,9 @@ export default function DishDetailPage() {
       return;
     }
     const item = buildCartItem();
-    if (!item) return;
+    if (!item || isSubmitting) return;
     leavingRef.current = true;
+    setIsSubmitting(true);
     const ok = await updateItem(
       editCartItemId,
       item,
@@ -631,6 +634,7 @@ export default function DishDetailPage() {
       returnToCart();
     } else {
       leavingRef.current = false;
+      setIsSubmitting(false);
       setErrorMessage(t("errorUpdateCartItem"));
     }
   };
@@ -644,12 +648,14 @@ export default function DishDetailPage() {
   };
 
   const handleAddToCartAndReturn = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     const success = await handleAddToCart();
     if (success) {
       setTimeout(() => {
         navigateWithRoom("/menu");
       }, 200);
-    }
+    } else setIsSubmitting(false);
   };
 
   const handleRemoveFromCart = async (e: React.MouseEvent) => {
@@ -1423,8 +1429,8 @@ export default function DishDetailPage() {
                 onClick={
                   isEditMode ? handleUpdateAndReturn : handleAddToCartAndReturn
                 }
-                disabled={!isFormValid || purchaseExhausted}
-                className={`flex-1 py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center ${
+                disabled={!isFormValid || isSubmitting || purchaseExhausted}
+                className={`flex-1 py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
                   dishData?.isOutOfStock || purchaseExhausted
                     ? "bg-tone-400 text-white cursor-not-allowed opacity-60"
                     : isFormValid
@@ -1432,11 +1438,16 @@ export default function DishDetailPage() {
                       : "bg-tone-400 text-white cursor-not-allowed opacity-60"
                 }`}
               >
+                {isSubmitting && (
+                  <AsteriskSpinner className="size-5 md:size-6" />
+                )}
                 <span className="text-base md:text-lg font-medium">
                   {dishData?.isOutOfStock
                     ? tc("productOutOfStock")
                     : purchaseExhausted
                       ? t("purchaseLimitExhaustedCta")
+                    : isSubmitting
+                      ? t(isEditMode ? "updatingCta" : "addingCta")
                     : t(isEditMode ? "updateCartCta" : "addToCartCta", {
                         amount: importeTotal.toFixed(2),
                       })}

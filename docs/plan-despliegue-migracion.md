@@ -1,5 +1,12 @@
 # Plan de despliegue y migración a producción (v2)
 
+> **Estado al 2026-12-09:** el plan ya se ejecutó, salvo Tap & Pay. No se migró restaurante por
+> restaurante: se movió el dominio completo de cada servicio en Vercel del proyecto viejo al de
+> core. TOP, RS y FlexBill pasaron el 2026-12-07 y Pick & Go el 2026-12-09 (Sainte Marianne ya
+> estaba en core por el canary desde el 2026-11-13). Tap & Pay sigue en `even-tap-and-pay` por
+> ahora. El estado vigente vive en `even-backend/docs/contexto/arquitectura.md` (sección
+> "Migración de los fronts al monorepo"); este documento queda como historial.
+
 Fecha: 2026-11-09. Reemplaza la versión del 6-nov. Base: monorepo `main` @ 89ec425 (incluye el PR #25), repos originales y backend al 2026-11-09, datos del main-portal al 8-nov y lectura de solo lectura de la base de producción (Supabase `Even`). Referencias en el repo: `docs/comisiones.md` y `docs/actividad-2026-11-08.md`.
 
 ## 1. Dónde estamos

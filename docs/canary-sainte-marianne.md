@@ -1,5 +1,11 @@
 # Canary de Pick & Go: Sainte Marianne (id 29)
 
+> **Estado al 2026-12-09: terminado.** El rewrite de `/29` se activó el 2026-11-13 (PR #110 y
+> #111 de `even-pick-and-go`). El 2026-12-09 `pg.letseven.io` completo pasó al proyecto de core
+> `even-core-pick-and-go`, el mismo que servía el canary (`even-checkout-core.vercel.app`, con
+> `ASSET_PREFIX=/_pgv2`), así que el rewrite ya no aplica. No se siguió el orden de abajo por
+> restaurante. Este documento queda como historial.
+
 Base: `docs/plan-despliegue-migracion.md` (secciones 4, 6 y 7).
 
 ## Decisión

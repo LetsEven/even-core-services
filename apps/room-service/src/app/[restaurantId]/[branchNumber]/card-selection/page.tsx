@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useTranslations } from "next-intl";
 import { buildChargeRequest, computeMsiTotal, MINIMUM_AMOUNT } from "@even/payments";
 import { useSavedCardCharge, useWalletPayments } from "@even/payments/react";
@@ -1060,7 +1061,7 @@ export default function CardSelectionPage() {
                             title={tc("deleteCardTitle")}
                           >
                             {deletingCardId === method.id ? (
-                              <Loader2 className="size-5 animate-spin" />
+                              <AsteriskSpinner className="size-5" />
                             ) : (
                               <Trash2 className="size-5" />
                             )}
@@ -1102,7 +1103,7 @@ export default function CardSelectionPage() {
                               <span className="text-white font-medium text-base tracking-wide">
                                 Pay
                               </span>
-                              <Loader2 className="size-4 animate-spin text-white" />
+                              <AsteriskSpinner className="size-4 text-white" />
                             </div>
                           )}
                         </div>
@@ -1149,7 +1150,7 @@ export default function CardSelectionPage() {
                               <span className="text-white font-medium text-base tracking-wide">
                                 Pay
                               </span>
-                              <Loader2 className="size-4 animate-spin text-white" />
+                              <AsteriskSpinner className="size-4 text-white" />
                             </div>
                           )}
                         </div>
@@ -1187,7 +1188,7 @@ export default function CardSelectionPage() {
           >
             {isProcessing ? (
               <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <AsteriskSpinner className="h-5 w-5" />
                 <span>{t("processingPaymentCta")}</span>
               </div>
             ) : !selectedPaymentMethodId ? (

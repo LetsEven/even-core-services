@@ -19,13 +19,12 @@ import {
   UserCircle2,
   FileText,
   Download,
-  Loader2,
 } from "lucide-react";
 import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { useAuth } from "@/app/context/AuthContext";
 import { invoiceService } from "@/app/services/invoice.service";
 import { ticketService } from "@/app/services/ticket.service";
-import { lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
 import { useValidateAccess } from "@/app/hooks/useValidateAccess";
 import ValidationError from "@/app/components/ValidationError";
 import { AddLoyaltyCardButton, ItemCustomizations, InvoiceModal } from "@even/ui/diner";
@@ -843,7 +842,7 @@ export default function PaymentSuccessPage() {
                 className="w-full flex items-center justify-center gap-2 border border-white/30 text-white rounded-2xl py-3 md:py-4 text-sm md:text-base hover:bg-white/10 transition-colors mb-6 md:mb-8 lg:mb-10"
               >
                 {isDownloadingTicket ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <AsteriskSpinner className="w-4 h-4" />
                 ) : (
                   <Download className="w-4 h-4" />
                 )}

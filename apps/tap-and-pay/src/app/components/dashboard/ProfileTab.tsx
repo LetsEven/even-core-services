@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/app/context/AuthContext";
 import { User, Camera, Loader2, Phone, X, LogOut, LogIn } from "lucide-react";
@@ -343,7 +344,7 @@ export default function ProfileTab({ onLogout }: ProfileTabProps = {}) {
         >
           {isUpdating ? (
             <div className="flex items-center justify-center gap-1 md:gap-2">
-              <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+              <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
               {t("updating")}
             </div>
           ) : (

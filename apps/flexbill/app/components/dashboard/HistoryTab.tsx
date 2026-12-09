@@ -18,7 +18,7 @@ import {
 import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { invoiceService } from "@/app/services/invoice.service";
 import { ticketService } from "@/app/services/ticket.service";
-import { lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
 import { ItemCustomizations, InvoiceModal } from "@even/ui/diner";
 import { useRestaurant } from "@/app/context/RestaurantContext";
 
@@ -599,7 +599,7 @@ export default function HistoryTab() {
                   className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 rounded-2xl py-3 font-medium text-sm disabled:opacity-50 transition-colors"
                 >
                   {downloadingTicketId === selectedOrderDetails.transactionId ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <AsteriskSpinner className="w-4 h-4" />
                   ) : (
                     <Download className="w-4 h-4" />
                   )}
@@ -624,7 +624,7 @@ export default function HistoryTab() {
                     >
                       {downloadingInvoiceId ===
                       selectedOrderDetails.facturapiInvoiceId ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <AsteriskSpinner className="w-4 h-4" />
                       ) : (
                         <Download className="w-4 h-4" />
                       )}

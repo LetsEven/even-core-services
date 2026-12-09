@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import { createPortal } from "react-dom";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
-import { useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, useModalBackClose } from "@even/ui";
 import { useAuth } from "@/app/context/AuthContext";
 import { authService } from "@/app/services/auth.service";
 import {
@@ -352,7 +352,7 @@ export default function ProfileTab({ onLogout }: ProfileTabProps = {}) {
         >
           {isUpdating ? (
             <div className="flex items-center justify-center gap-1 md:gap-2">
-              <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+              <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
               {t("updating")}
             </div>
           ) : (

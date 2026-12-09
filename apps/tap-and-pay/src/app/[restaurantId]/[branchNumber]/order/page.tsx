@@ -1,12 +1,12 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useCallback, useEffect, useState } from "react";
 import {
   UserCircle,
   Check,
   CheckCheck,
   Clock,
-  Loader2,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -694,7 +694,7 @@ export default function OrderPage() {
                     >
                       {isProcessingPayment ? (
                         <div className="flex items-center justify-center gap-2 md:gap-3">
-                          <Loader2 className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7 animate-spin" />
+                          <AsteriskSpinner className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7" />
                           <span>{tc("loadingEllipsis")}</span>
                         </div>
                       ) : remainingAmount <= 0 ? (

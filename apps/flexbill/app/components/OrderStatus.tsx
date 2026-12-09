@@ -1,8 +1,9 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Eye, EyeClosed, Loader, Loader2 } from "lucide-react";
+import { Eye, EyeClosed, Loader } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useTable } from "../context/TableContext";
 import { useTableNavigation } from "../hooks/useTableNavigation";
@@ -542,7 +543,7 @@ export default function OrderStatus() {
                     >
                       {isProcessingPayment ? (
                         <div className="flex items-center justify-center gap-2 md:gap-3">
-                          <Loader2 className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7 animate-spin" />
+                          <AsteriskSpinner className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7" />
                           <span>{t("loadingCta")}</span>
                         </div>
                       ) : tableRemainingAmount <= 0 ? (

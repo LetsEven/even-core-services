@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useFormatter, useTranslations } from "next-intl";
@@ -549,7 +550,7 @@ export default function HistoryTab() {
                   className="w-full flex items-center justify-center gap-2 border border-white/30 text-white rounded-2xl py-3 md:py-4 text-sm md:text-base hover:bg-white/10 transition-colors"
                 >
                   {downloadingTicketId === selectedOrderDetails.transactionId ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <AsteriskSpinner className="w-4 h-4" />
                   ) : (
                     <Download className="w-4 h-4" />
                   )}
@@ -586,7 +587,7 @@ export default function HistoryTab() {
                     >
                       {downloadingInvoiceId ===
                       selectedOrderDetails.facturapiInvoiceId ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <AsteriskSpinner className="w-4 h-4" />
                       ) : (
                         <Download className="w-4 h-4" />
                       )}

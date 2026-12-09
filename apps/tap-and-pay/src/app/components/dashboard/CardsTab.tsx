@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useState } from "react";
 import { usePayment } from "@/app/context/PaymentContext";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
@@ -119,7 +120,7 @@ export default function CardsTab() {
                           title={t("setDefaultTitle")}
                         >
                           {settingDefaultId === method.id ? (
-                            <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+                            <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
                           ) : (
                             <StarOff className="size-5 md:size-6 lg:size-7" />
                           )}
@@ -142,7 +143,7 @@ export default function CardsTab() {
                         title={tc("deleteCardTitle")}
                       >
                         {deletingCardId === method.id ? (
-                          <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+                          <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
                         ) : (
                           <Trash2 className="size-5 md:size-6 lg:size-7" />
                         )}

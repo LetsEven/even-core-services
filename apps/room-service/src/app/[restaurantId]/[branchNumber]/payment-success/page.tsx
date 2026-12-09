@@ -8,7 +8,7 @@ import { useRestaurant } from "@/context/RestaurantContext";
 const ReorderModal = lazy(() => import("@/components/ReorderModal"));
 import { invoiceService } from "@/services/invoice.service";
 import { ticketService } from "@/services/ticket.service";
-import { lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
 import { useRoom } from "@/context/RoomContext";
 import {
   Receipt,
@@ -757,7 +757,7 @@ export default function PaymentSuccessPage() {
                 className="w-full flex items-center justify-center gap-2 border border-white/30 text-white rounded-2xl py-3 md:py-4 text-sm md:text-base hover:bg-white/10 transition-colors mb-6 md:mb-8 lg:mb-10"
               >
                 {isDownloadingTicket ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <AsteriskSpinner className="w-4 h-4" />
                 ) : (
                   <Download className="w-4 h-4" />
                 )}

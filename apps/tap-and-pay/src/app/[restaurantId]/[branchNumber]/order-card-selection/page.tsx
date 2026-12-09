@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -401,7 +402,7 @@ export default function OrderCardSelectionPage() {
                             className="pl-2 text-tone-400 hover:text-danger-600 transition-colors disabled:opacity-50 cursor-pointer"
                           >
                             {deletingCardId === method.id ? (
-                              <Loader2 className="size-5 animate-spin" />
+                              <AsteriskSpinner className="size-5" />
                             ) : (
                               <Trash2 className="size-5" />
                             )}
@@ -440,7 +441,7 @@ export default function OrderCardSelectionPage() {
           >
             {isProcessing ? (
               <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <AsteriskSpinner className="h-5 w-5" />
                 <span>{t("processingPaymentCta")}</span>
               </div>
             ) : !selectedPaymentMethodId ? (

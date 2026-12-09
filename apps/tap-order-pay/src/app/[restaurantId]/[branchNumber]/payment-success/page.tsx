@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 const ReorderModal = lazy(() => import("@/components/modals/ReorderModal"));
@@ -753,7 +753,7 @@ export default function PaymentSuccessPage() {
                 className="w-full flex items-center justify-center gap-2 border border-white/30 text-white rounded-2xl py-3 md:py-4 text-sm md:text-base hover:bg-white/10 transition-colors"
               >
                 {isDownloadingTicket ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <AsteriskSpinner className="w-4 h-4" />
                 ) : (
                   <Download className="w-4 h-4" />
                 )}

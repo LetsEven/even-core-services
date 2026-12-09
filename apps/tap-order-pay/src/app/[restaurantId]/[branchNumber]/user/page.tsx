@@ -11,7 +11,6 @@ import { useRestaurant } from "@/context/RestaurantContext";
 import MenuHeaderBack from "@/components/headers/MenuHeaderBack";
 import TermsCheckbox from "@/components/TermsCheckbox";
 import { registerGuestWithTerms } from "@/services/guestRegistration.service";
-import { Loader2 } from "lucide-react";
 
 export default function UserPage() {
   const t = useTranslations("UserPage");

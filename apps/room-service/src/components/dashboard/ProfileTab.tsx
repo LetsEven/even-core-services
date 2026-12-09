@@ -16,7 +16,7 @@ import {
   CircleAlert,
 } from "lucide-react";
 import { useRoomNavigation } from "@/hooks/useRoomNavigation";
-import { useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, useModalBackClose } from "@even/ui";
 
 interface ProfileTabProps {
   onLogout?: () => void;
@@ -318,7 +318,7 @@ export default function ProfileTab({ onLogout }: ProfileTabProps = {}) {
         >
           {isUpdating ? (
             <div className="flex items-center justify-center gap-1 md:gap-2">
-              <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+              <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
               {t("updating")}
             </div>
           ) : (

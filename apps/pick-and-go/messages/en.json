@@ -167,7 +167,13 @@
     "alreadyReviewed": "You've already reviewed this dish",
     "errorSubmitReview": "Error submitting review. Please try again.",
     "viewImageAlt": "View image {number}",
-    "defaultSectionName": "Menu"
+    "defaultSectionName": "Menu",
+    "piecesAvailable": "{count, plural, one {# piece available} other {# pieces available}}",
+    "unitsAvailable": "{count, plural, one {# available} other {# available}}",
+    "choosePiece": "Choose your piece",
+    "choosePieceHint": "You pay the exact weight of each piece",
+    "pieceLabel": "Piece · {weight} kg",
+    "pieceUnavailable": "A piece is no longer available. Please choose another."
   },
   "OrderConfirmPage": {
     "title": "Confirm order",
@@ -364,5 +370,25 @@
     "switchLanguage": "Switch language",
     "showMoreOptions": "+{count} more",
     "showLessOptions": "Show less"
+  },
+  "InventoryHoldSheet": {
+    "unavailableTitle": "Piece no longer available",
+    "pieceTaken": "· {weight} kg was reserved by someone else.",
+    "notEnough": "· only {count} left.",
+    "notCharged": "You were not charged.",
+    "chooseAnother": "Please choose another piece.",
+    "choosePieceCta": "Choose another piece",
+    "removeCta": "Remove from cart",
+    "priceChangedTitle": "The price changed",
+    "priceChangedBody": "We updated your order with the store price. Please check the total before paying.",
+    "storeUnavailableTitle": "Can't reach the store",
+    "storeUnavailableBody": "Please try again in a moment.",
+    "backToMenuCta": "Back to menu",
+    "storeRejectedTitle": "The store isn't taking payments",
+    "storeRejectedBody": "Its register isn't ready. Try again later or let the staff know.",
+    "discountNotAllowedTitle": "No discounts at this store",
+    "discountNotAllowedBody": "Remove these items to continue:",
+    "retryCta": "Try again",
+    "noLongerAvailable": "· is no longer available."
   }
 }

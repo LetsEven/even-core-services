@@ -7,13 +7,7 @@ import { usePickAndGoContext } from "@/context/PickAndGoContext";
 import { useNavigation } from "@/hooks/useNavigation";
 import { useRestaurant } from "@/context/RestaurantContext";
 import { useBranch } from "@/context/BranchContext";
-import {
-  ChevronDown,
-  X,
-  Home,
-  CircleAlert,
-  Trash2,
-} from "lucide-react";
+import { ChevronDown, X, Home, CircleAlert, Trash2 } from "lucide-react";
 import AsteriskSpinner from "@/components/UI/AsteriskSpinner";
 import { useTranslations } from "next-intl";
 import MenuHeaderDish from "@/components/headers/MenuHeaderDish";
@@ -32,6 +26,7 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import Loader from "@/components/UI/Loader";
 import { usePersonalItemDiscounts, conCarrito } from "@/hooks/usePersonalItemDiscounts";
+import { inventoryService, type DishStock } from "@/services/inventory.service";
 import { usePurchaseLimits, availableToAdd } from "@/hooks/usePurchaseLimits";
 
 // Pure helpers — defined outside component to avoid recreation on every render
@@ -67,6 +62,7 @@ function adaptDish(item: MenuItemDB): MenuItemData {
     images: item.image_url ? [item.image_url] : [],
     features: [],
     discount: item.discount || 0,
+    pricingUnit: item.pricing_unit ?? "unit",
   };
 }
 
@@ -78,7 +74,13 @@ export default function DishDetailPage() {
   const dishId = parseInt(params.id as string);
   const restaurantId = params.restaurantId as string;
   const editCartItemId = useSearchParams().get("cartItemId");
-  const { state: cartState, addItem, updateQuantity, updateItem } = useCart();
+  const {
+    state: cartState,
+    addItem,
+    updateQuantity,
+    updateItem,
+    refreshCart,
+  } = useCart();
   const { setRestaurantId: setPickAndGoRestaurantId } = usePickAndGoContext();
   const { navigateWithRestaurantId } = useNavigation();
   const { restaurant, menu, loading, isOpen } = useRestaurant();
@@ -149,6 +151,48 @@ export default function DishDetailPage() {
   const [showOutOfStockModal, setShowOutOfStockModal] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Modo carnicería: existencias en vivo del POS (null = sin inventario)
+  // Ligado al platillo; arranca con lo precargado al tocar la tarjeta del menú
+  const llaveStock = `${dishId}|${selectedBranchNumber}`;
+  const [stockDe, setStockDe] = useState<{
+    llave: string;
+    data: DishStock | null;
+  } | null>(() => {
+    if (!dishId || !restaurantId || !selectedBranchNumber) return null;
+    const precargado = inventoryService.peekDishStock(
+      dishId,
+      Number(restaurantId),
+      Number(selectedBranchNumber),
+    );
+    return precargado === undefined
+      ? null
+      : { llave: `${dishId}|${selectedBranchNumber}`, data: precargado };
+  });
+  const stockListo = !selectedBranchNumber || stockDe?.llave === llaveStock;
+  const stock = stockDe?.llave === llaveStock ? stockDe.data : null;
+  const [selectedLots, setSelectedLots] = useState<string[]>([]);
+  const [addingLots, setAddingLots] = useState(false);
+  const cargarExistencias = useCallback(
+    async (fresh = false) => {
+      if (!dishId || !restaurantId || !selectedBranchNumber) return;
+      const r = await inventoryService.getDishStock(
+        dishId,
+        Number(restaurantId),
+        Number(selectedBranchNumber),
+        { fresh },
+      );
+      setStockDe({ llave: `${dishId}|${selectedBranchNumber}`, data: r });
+      if (r?.kind === "lot") {
+        const vigentes = new Set(r.pieces.map((p) => p.lotId));
+        setSelectedLots((prev) => prev.filter((id) => vigentes.has(id)));
+      }
+    },
+    [dishId, restaurantId, selectedBranchNumber],
+  );
+  useEffect(() => {
+    cargarExistencias();
+  }, [cargarExistencias]);
 
   const editingItem = editCartItemId
     ? cartState.items.find((ci) => ci.cartItemId === editCartItemId)
@@ -456,10 +500,43 @@ export default function DishDetailPage() {
   }, [dishData, customFieldSelections, effectiveDiscount]);
 
   // Editando una línea con descuento: no pasa de su tope
-  const topeEdicion =
+  const topeDescuento =
     editingItem?.userDiscountId && editingItem.discountMaxQuantity != null
       ? editingItem.discountMaxQuantity
       : null;
+
+  // Piezas de corte: las que ya están en el carrito no se vuelven a ofrecer
+  const esLote = stock?.kind === "lot" || dishData?.dish.pricingUnit === "kg";
+  const lotesEnCarrito = useMemo(
+    () => new Set(cartState.items.map((ci) => ci.lotId).filter(Boolean)),
+    [cartState.items],
+  );
+  const piezasDisponibles =
+    stock?.kind === "lot"
+      ? stock.pieces.filter((p) => !lotesEnCarrito.has(p.lotId))
+      : [];
+  const importeLotes = piezasDisponibles
+    .filter((p) => selectedLots.includes(p.lotId))
+    .reduce((s, p) => s + p.price, 0);
+  // Producto por pieza: no más de lo disponible (menos lo que ya está en el carrito)
+  const enCarritoMismoPlatillo = cartState.items
+    .filter((ci) => ci.id === dishId && ci.cartItemId !== editCartItemId)
+    .reduce((s, ci) => s + ci.quantity, 0);
+  const topeInventario =
+    stock?.kind === "pooled"
+      ? Math.max(stock.available - enCarritoMismoPlatillo, 0)
+      : null;
+  const topeEdicion =
+    topeDescuento != null && topeInventario != null
+      ? Math.min(topeDescuento, topeInventario)
+      : (topeDescuento ?? topeInventario);
+  const disponiblesBadge =
+    stock?.kind === "lot"
+      ? t("piecesAvailable", { count: piezasDisponibles.length })
+      : stock?.kind === "pooled"
+        ? t("unitsAvailable", { count: topeInventario ?? 0 })
+        : null;
+
 
   // #173: piezas que todavía caben en el carrito (null = sin tope)
   const purchaseCap = dishData
@@ -670,6 +747,35 @@ export default function DishDetailPage() {
     const success = await handleAddToCart();
     if (success) setTimeout(() => navigateWithRestaurantId("/menu"), 200);
     else setIsSubmitting(false);
+  };
+
+  // Cada pieza elegida es una línea del carrito con su peso y precio en vivo
+  const handleAddLotsAndReturn = async () => {
+    if (!dishData || selectedLots.length === 0 || addingLots) return;
+    if (!isOpen) {
+      setShowClosedModal(true);
+      return;
+    }
+    setAddingLots(true);
+    let fallo = false;
+    for (const lotId of selectedLots) {
+      const r = await inventoryService.addLotToCart(
+        dishData.dish.id,
+        lotId,
+        Number(restaurantId),
+        Number(selectedBranchNumber),
+      );
+      if (!r.success) fallo = true;
+    }
+    await refreshCart();
+    setAddingLots(false);
+    if (fallo) {
+      setErrorMessage(t("pieceUnavailable"));
+      setSelectedLots([]);
+      cargarExistencias(true);
+      return;
+    }
+    setTimeout(() => navigateWithRestaurantId("/menu"), 200);
   };
 
   const handleRemoveFromCart = async (e: React.MouseEvent) => {
@@ -947,13 +1053,18 @@ export default function DishDetailPage() {
                   </h2>
                   <span className="text-black text-xl md:text-2xl lg:text-3xl">
                     ${(dish.price * (1 - effectiveDiscount / 100)).toFixed(2)}{" "}
-                    MXN
+                    MXN{dish.pricingUnit === "kg" ? " / kg" : ""}
                   </span>
                 </div>
               ) : (
                 <h2 className="text-black text-xl md:text-2xl lg:text-3xl">
-                  ${dish.price} MXN
+                  ${dish.price} MXN{dish.pricingUnit === "kg" ? " / kg" : ""}
                 </h2>
+              )}
+              {disponiblesBadge && !dishData?.isOutOfStock && (
+                <span className="mt-2 rounded px-2 py-1 bg-tone-100 text-tone-500 text-sm md:text-base">
+                  {disponiblesBadge}
+                </span>
               )}
             </div>
 
@@ -975,6 +1086,83 @@ export default function DishDetailPage() {
             </p>
 
             {/* Custom Fields */}
+            {esLote && !stockListo && !isEditMode && (
+              <div className="mb-6 md:mb-8">
+                <div className="h-7 md:h-8 w-40 bg-tone-200 rounded animate-pulse mb-4" />
+                <div className="mt-3 md:mt-4 rounded-lg border border-stroke/30 overflow-hidden">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between py-4 md:py-5 px-4 md:px-6 border-b border-stroke/20 last:border-b-0"
+                    >
+                      <div className="flex flex-col gap-2">
+                        <div className="h-5 w-32 bg-tone-200 rounded animate-pulse" />
+                        <div className="h-4 w-16 bg-tone-200 rounded animate-pulse" />
+                      </div>
+                      <div className="size-5 bg-tone-200 rounded animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {esLote && piezasDisponibles.length > 0 && !isEditMode && (
+              <div className="mb-6 md:mb-8">
+                <div className="flex flex-col pb-2 md:pb-3 border-b border-stroke">
+                  <div className="flex justify-between items-start">
+                    <h3 className="font-medium text-black text-xl md:text-2xl lg:text-3xl mb-4">
+                      {t("choosePiece")}
+                    </h3>
+                    <div
+                      className={`rounded px-2 py-1 ${selectedLots.length > 0 ? "bg-tone-100" : "bg-positive-100"}`}
+                    >
+                      <span
+                        className={`text-sm md:text-base lg:text-lg font-normal ${selectedLots.length > 0 ? "text-tone-500" : "text-positive-600"}`}
+                      >
+                        {t("required")}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-tone-600 text-sm md:text-base">
+                    {t("choosePieceHint")}
+                  </span>
+                </div>
+                <div className="mt-3 md:mt-4 bg-white rounded-lg border border-stroke/30 shadow-lg overflow-hidden">
+                  {piezasDisponibles.map((pieza, index) => {
+                    const elegida = selectedLots.includes(pieza.lotId);
+                    return (
+                      <label
+                        key={pieza.lotId}
+                        className={`flex items-center justify-between gap-2 md:gap-3 py-4 md:py-5 px-4 md:px-6 hover:bg-surface transition-colors duration-200 cursor-pointer ${elegida ? "bg-even-grass/10" : ""} ${index !== piezasDisponibles.length - 1 ? "border-b border-stroke/20" : ""}`}
+                      >
+                        <div className="flex flex-col">
+                          <span className="text-black text-base md:text-lg lg:text-xl">
+                            {t("pieceLabel", {
+                              weight: pieza.weightKg.toFixed(3),
+                            })}
+                          </span>
+                          <span className="text-even-grass font-medium text-sm md:text-base lg:text-lg">
+                            ${pieza.price.toFixed(2)}
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={elegida}
+                          onChange={() =>
+                            setSelectedLots((prev) =>
+                              prev.includes(pieza.lotId)
+                                ? prev.filter((id) => id !== pieza.lotId)
+                                : [...prev, pieza.lotId],
+                            )
+                          }
+                          className="mycheckbox md:scale-125 lg:scale-150"
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {dishData.customFields && dishData.customFields.length > 0 && (
               <div className="grid gap-6 md:gap-8 mb-6 md:mb-8">
                 {dishData.customFields.map((field) => (
@@ -1358,7 +1546,7 @@ export default function DishDetailPage() {
                 </p>
               )}
               <div className="flex items-center gap-3">
-              {!isSubmitting && !purchaseExhausted && (
+              {!esLote && !isSubmitting && !purchaseExhausted && (
                 <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
                   <button
                     onClick={() =>
@@ -1393,20 +1581,31 @@ export default function DishDetailPage() {
 
               <button
                 onClick={
-                  isEditMode ? handleUpdateAndReturn : handleAddToCartAndReturn
+                  esLote
+                    ? handleAddLotsAndReturn
+                    : isEditMode
+                      ? handleUpdateAndReturn
+                      : handleAddToCartAndReturn
                 }
-                disabled={!isFormValid || isSubmitting || purchaseExhausted}
+                disabled={
+                  esLote
+                    ? selectedLots.length === 0 || addingLots
+                    : !isFormValid ||
+                      topeEdicion === 0 ||
+                      isSubmitting ||
+                      purchaseExhausted
+                }
                 className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
                   dishData?.isOutOfStock || purchaseExhausted
                     ? "bg-tone-400 cursor-not-allowed opacity-60"
-                    : isSubmitting
+                    : (esLote ? addingLots : isSubmitting)
                       ? "bg-even-grass opacity-70 cursor-wait"
-                      : isFormValid
+                      : (esLote ? selectedLots.length > 0 : isFormValid)
                         ? "bg-even-grass active:scale-95 transition-transform"
                         : "bg-tone-400 cursor-not-allowed opacity-60"
                 }`}
               >
-                {isSubmitting && (
+                {(esLote ? addingLots : isSubmitting) && (
                   <AsteriskSpinner className="size-5 md:size-6" />
                 )}
                 <span className="text-base md:text-lg font-medium">
@@ -1414,10 +1613,10 @@ export default function DishDetailPage() {
                     ? tc("productOutOfStock")
                     : purchaseExhausted
                       ? t("purchaseLimitExhaustedCta")
-                      : isSubmitting
+                      : (esLote ? addingLots : isSubmitting)
                       ? t(isEditMode ? "updatingCta" : "addingCta")
                       : t(isEditMode ? "updateCartCta" : "addToCartCta", {
-                        amount: importeTotal.toFixed(2),
+                        amount: (esLote ? importeLotes : importeTotal).toFixed(2),
                       })}{" "}
                 </span>
               </button>

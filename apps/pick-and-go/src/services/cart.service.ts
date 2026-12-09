@@ -28,6 +28,8 @@ export interface CartItem {
   promoDiscountPercentage?: number | null;
   userDiscountId?: string | null;
   discountMaxQuantity?: number | null;
+  weightKg?: number | null;
+  lotId?: string | null;
 }
 
 export interface Cart {

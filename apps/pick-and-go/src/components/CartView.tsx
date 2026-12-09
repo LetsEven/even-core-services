@@ -44,8 +44,10 @@ export default function CartView() {
     isPromoItem?: boolean;
     userDiscountId?: string | null;
     discountMaxQuantity?: number | null;
+    lotId?: string | null;
     quantity: number;
   }) =>
+    !!item.lotId ||
     (!!item.isPromoItem && !item.userDiscountId) ||
     (!!item.userDiscountId &&
       item.discountMaxQuantity != null &&
@@ -272,6 +274,7 @@ export default function CartView() {
                               <div
                                 onClick={() =>
                                   !(item.isPromoItem && !item.userDiscountId) &&
+                                  !item.lotId &&
                                   item.cartItemId &&
                                   navigateWithRestaurantId(
                                     `/dish/${item.id}?cartItemId=${item.cartItemId}`,
@@ -279,6 +282,7 @@ export default function CartView() {
                                 }
                                 className={`flex items-center gap-3 md:gap-4 lg:gap-5 flex-1 min-w-0 ${
                                   !(item.isPromoItem && !item.userDiscountId) &&
+                                  !item.lotId &&
                                   item.cartItemId
                                     ? "cursor-pointer active:scale-95 transition-transform duration-150"
                                     : ""
@@ -316,6 +320,11 @@ export default function CartView() {
                                       </span>
                                     )}
                                   </div>
+                                  {item.weightKg != null && (
+                                    <p className="text-xs md:text-sm lg:text-base text-tone-400">
+                                      {Number(item.weightKg).toFixed(3)} kg
+                                    </p>
+                                  )}
                                   <ItemCustomizations
                                     customFields={item.customFields}
                                     note={item.specialInstructions}

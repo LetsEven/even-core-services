@@ -167,7 +167,13 @@
     "alreadyReviewed": "Ya has calificado este platillo",
     "errorSubmitReview": "Error al enviar la reseña. Intenta de nuevo.",
     "viewImageAlt": "Ver imagen {number}",
-    "defaultSectionName": "Menú"
+    "defaultSectionName": "Menú",
+    "piecesAvailable": "{count, plural, one {# pieza disponible} other {# piezas disponibles}}",
+    "unitsAvailable": "{count, plural, one {# disponible} other {# disponibles}}",
+    "choosePiece": "Elige tu pieza",
+    "choosePieceHint": "Pagas el peso exacto de cada pieza",
+    "pieceLabel": "Pieza · {weight} kg",
+    "pieceUnavailable": "Alguna pieza ya no está disponible. Elige otra."
   },
   "OrderConfirmPage": {
     "title": "Confirmar pedido",
@@ -364,5 +370,25 @@
     "switchLanguage": "Cambiar idioma",
     "showMoreOptions": "+{count} más",
     "showLessOptions": "Ver menos"
+  },
+  "InventoryHoldSheet": {
+    "unavailableTitle": "Pieza ya no disponible",
+    "pieceTaken": "· {weight} kg ya la apartó alguien más.",
+    "notEnough": "· solo quedan {count}.",
+    "notCharged": "No se te cobró nada.",
+    "chooseAnother": "Por favor, elige otra pieza.",
+    "choosePieceCta": "Elegir otra pieza",
+    "removeCta": "Quitar del carrito",
+    "priceChangedTitle": "El precio cambió",
+    "priceChangedBody": "Actualizamos tu pedido con el precio de la tienda. Revisa el total antes de pagar.",
+    "storeUnavailableTitle": "Sin conexión con la tienda",
+    "storeUnavailableBody": "Intenta de nuevo en un momento.",
+    "backToMenuCta": "Volver al menú",
+    "storeRejectedTitle": "La tienda no está cobrando ahora",
+    "storeRejectedBody": "Su caja no está lista. Intenta más tarde o avísale al personal.",
+    "discountNotAllowedTitle": "Sin descuentos en esta tienda",
+    "discountNotAllowedBody": "Quita estos productos para continuar:",
+    "retryCta": "Reintentar",
+    "noLongerAvailable": "· ya no está disponible."
   }
 }

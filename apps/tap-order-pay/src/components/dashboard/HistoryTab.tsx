@@ -14,7 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { getCardTypeIcon } from "@/utils/cardIcons";
-import { lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, lockScroll, unlockScroll, useModalBackClose } from "@even/ui";
 import { invoiceService } from "@/services/invoice.service";
 import { ticketService } from "@/services/ticket.service";
 import { requestWithAuth } from "@/services/request-helper";
@@ -548,7 +548,7 @@ export default function HistoryTab() {
                   className="w-full flex items-center justify-center gap-2 border border-white/30 text-white rounded-2xl py-3 md:py-4 text-sm md:text-base hover:bg-white/10 transition-colors"
                 >
                   {downloadingTicketId === selectedOrderDetails.transactionId ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <AsteriskSpinner className="w-4 h-4" />
                   ) : (
                     <Download className="w-4 h-4" />
                   )}
@@ -585,7 +585,7 @@ export default function HistoryTab() {
                     >
                       {downloadingInvoiceId ===
                       selectedOrderDetails.facturapiInvoiceId ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <AsteriskSpinner className="w-4 h-4" />
                       ) : (
                         <Download className="w-4 h-4" />
                       )}

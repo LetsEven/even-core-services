@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useMemo, useState, useEffect, useRef } from "react";
 import { X, Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -401,7 +402,7 @@ function ReorderModal({ isOpen, onClose, items }: ReorderModalProps) {
               className="w-full bg-even-grass text-even-evergreen rounded-full py-3 md:py-4 text-base md:text-lg font-medium transition-all active:scale-95 disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
             >
               {(cartState.isLoading || isNavigating) && (
-                <span className="size-4 md:size-5 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                <AsteriskSpinner className="size-4 md:size-5" />
               )}
               {tc("orderCta")}
             </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,7 +11,6 @@ import { useRestaurant } from "@/context/RestaurantContext";
 import MenuHeaderBack from "@/components/headers/MenuHeaderBack";
 import TermsCheckbox from "@/components/TermsCheckbox";
 import { registerGuestWithTerms } from "@/services/guestRegistration.service";
-import { Loader2 } from "lucide-react";
 
 export default function UserPage() {
   const t = useTranslations("UserPage");
@@ -195,7 +195,7 @@ export default function UserPage() {
           >
             {isSubmitting ? (
               <div className="flex items-center justify-center gap-2 md:gap-3">
-                <Loader2 className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7 animate-spin" />
+                <AsteriskSpinner className="h-5 w-5 md:h-6 md:w-6 lg:h-7 lg:w-7" />
               </div>
             ) : (
               t("continueCta")

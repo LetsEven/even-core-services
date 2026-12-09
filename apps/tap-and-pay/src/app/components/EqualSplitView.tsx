@@ -1,6 +1,7 @@
 "use client";
 
-import { Loader2, Minus, Plus } from "lucide-react";
+import { AsteriskSpinner } from "@even/ui";
+import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { TipPicker } from "./PayTipViews";
@@ -251,7 +252,7 @@ export default function EqualSplitView({
             }`}
           >
             {loading ? (
-              <Loader2 className="size-5 animate-spin" />
+              <AsteriskSpinner className="size-5" />
             ) : (
               t("continueCta")
             )}

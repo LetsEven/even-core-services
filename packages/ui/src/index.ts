@@ -8,6 +8,7 @@ export { useScrollLock } from "./lib/use-scroll-lock";
 export { useModalBackClose } from "./lib/use-modal-back-close";
 export { rememberMenuPosition, setMenuCategory, takeMenuPosition, type MenuPosition } from "./lib/menu-scroll-memory";
 
+export { AsteriskSpinner, type AsteriskSpinnerProps } from "./components/asterisk-spinner";
 export { Badge, type BadgeProps } from "./components/badge";
 export { Button, buttonClasses, type ButtonProps, type ButtonSize, type ButtonVariant } from "./components/button";
 export { Card, type CardProps } from "./components/card";

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { usePayment } from "@/context/PaymentContext";
 import { useRoomNavigation } from "@/hooks/useRoomNavigation";
-import { useModalBackClose } from "@even/ui";
+import { AsteriskSpinner, useModalBackClose } from "@even/ui";
 import {
   Plus,
   Trash2,
@@ -125,7 +125,7 @@ export default function CardsTab() {
                             title={t("setDefaultTitle")}
                           >
                             {settingDefaultId === method.id ? (
-                              <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+                              <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
                             ) : (
                               <StarOff className="size-5 md:size-6 lg:size-7" />
                             )}
@@ -150,7 +150,7 @@ export default function CardsTab() {
                           title={tc("deleteCardTitle")}
                         >
                           {deletingCardId === method.id ? (
-                            <Loader2 className="size-5 md:size-6 lg:size-7 animate-spin" />
+                            <AsteriskSpinner className="size-5 md:size-6 lg:size-7" />
                           ) : (
                             <Trash2 className="size-5 md:size-6 lg:size-7" />
                           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { IVA_RATE } from "@/app/constants/fiscal";
 import { calculateCommissions } from "@/app/utils/commissionCalculator";
 import { useTranslations } from "next-intl";
@@ -44,7 +45,7 @@ import {
   updateStoredPaymentIntent,
 } from "@/app/utils/paymentIdempotency";
 
-import { Plus, Trash2, Loader2, CircleAlert, X } from "lucide-react";
+import { Plus, Trash2, CircleAlert, X } from "lucide-react";
 import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { usePaymentProvider } from "@/app/hooks/usePaymentProvider";
 import { useMsiConfig } from "@/app/hooks/useMsiConfig";
@@ -1547,7 +1548,7 @@ export default function CardSelectionPage() {
                               title={tc("deleteCardTitle")}
                             >
                               {deletingCardId === method.id ? (
-                                <Loader2 className="size-5 animate-spin" />
+                                <AsteriskSpinner className="size-5" />
                               ) : (
                                 <Trash2 className="size-5" />
                               )}
@@ -1584,7 +1585,7 @@ export default function CardSelectionPage() {
                               <span className="text-white font-medium text-base tracking-wide">
                                 Pay
                               </span>
-                              <Loader2 className="size-4 animate-spin text-white" />
+                              <AsteriskSpinner className="size-4 text-white" />
                             </div>
                           )}
                         </div>
@@ -1626,7 +1627,7 @@ export default function CardSelectionPage() {
                               <span className="text-white font-medium text-base tracking-wide">
                                 Pay
                               </span>
-                              <Loader2 className="size-4 animate-spin text-white" />
+                              <AsteriskSpinner className="size-4 text-white" />
                             </div>
                           )}
                         </div>
@@ -1666,7 +1667,7 @@ export default function CardSelectionPage() {
           >
             {isProcessing ? (
               <div className="flex items-center justify-center gap-2">
-                <Loader2 className="h-5 w-5 animate-spin" />
+                <AsteriskSpinner className="h-5 w-5" />
                 <span>{t("processingPaymentCta")}</span>
               </div>
             ) : isUnderMinimum ? (

@@ -405,7 +405,7 @@ export default function DishPage() {
                 WebkitBackdropFilter: "blur(20px)",
               }}
             >
-              <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
+              <div className={`items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0 ${guardando ? "hidden" : "flex"}`}>
                 <button
                   type="button"
                   onClick={() => setCantidad((q) => Math.max(1, q - 1))}

@@ -262,7 +262,7 @@ export default function OrderConfirmPage() {
               onClick={handleContinue}
               disabled={isUnderMinimum || isNavigating}
               className={`w-full flex items-center justify-center gap-2 text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 ${
-                isUnderMinimum
+                isUnderMinimum || isNavigating
                   ? "bg-even-grass opacity-50 cursor-not-allowed"
                   : "bg-even-grass animate-pulse-button"
               }`}

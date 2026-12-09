@@ -1384,7 +1384,7 @@ export default function DishDetailPage() {
                 WebkitBackdropFilter: "blur(20px)",
               }}
             >
-              {(atPurchaseCap || purchaseExhausted) && (
+              {(atPurchaseCap || purchaseExhausted) && !isSubmitting && (
                 <p className="text-center text-xs md:text-sm text-tone-500">
                   {purchaseExhausted
                     ? t("purchaseLimitExhausted")
@@ -1392,7 +1392,7 @@ export default function DishDetailPage() {
                 </p>
               )}
               <div className="flex items-center gap-3">
-              {!purchaseExhausted && (
+              {!isSubmitting && !purchaseExhausted && (
               <div className="flex items-center bg-white border border-tone-300 rounded-2xl shadow-sm shrink-0">
                 <button
                   onClick={() =>
@@ -1433,6 +1433,8 @@ export default function DishDetailPage() {
                 className={`flex-1 py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
                   dishData?.isOutOfStock || purchaseExhausted
                     ? "bg-tone-400 text-white cursor-not-allowed opacity-60"
+                    : isSubmitting
+                      ? "bg-even-grass text-even-evergreen opacity-70 cursor-wait"
                     : isFormValid
                       ? "bg-even-grass text-even-evergreen active:scale-95 transition-transform"
                       : "bg-tone-400 text-white cursor-not-allowed opacity-60"

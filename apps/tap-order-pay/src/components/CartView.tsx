@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useRef, useState, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { Minus, Plus, ShoppingBag, ChevronDown } from "lucide-react";
@@ -509,13 +510,19 @@ export default function CartView() {
                         : "bg-even-grass px-8 md:px-10 lg:px-12 animate-pulse-button"
                     }`}
                   >
-                    {isLoadingAgentStatus
-                      ? t("loadingCta")
-                      : isCheckingPOS
-                        ? t("loadingCta")
-                        : isSubmitting || cartState.isLoading
-                          ? t("submittingCta")
-                          : tc("orderCta")}
+                    {isLoadingAgentStatus ||
+                    isCheckingPOS ||
+                    isSubmitting ||
+                    cartState.isLoading ? (
+                      <span className="flex items-center gap-2">
+                        <AsteriskSpinner />
+                        {isLoadingAgentStatus || isCheckingPOS
+                          ? t("loadingCta")
+                          : t("submittingCta")}
+                      </span>
+                    ) : (
+                      tc("orderCta")
+                    )}
                   </button>
                 </div>
                 {isPromoOnlyCart && (

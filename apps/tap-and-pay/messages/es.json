@@ -399,6 +399,7 @@
     "notesTitle": "¿Algo que debamos saber?",
     "notesPlaceholder": "Alergias, instrucciones especiales, comentarios...",
     "addToCartCta": "Agregar • ${amount} MXN",
+    "addingCta": "Agregando...",
     "guestFallbackName": "Invitado",
     "accountClosedError": "La cuenta de la mesa ya se cerró, no se hizo ningún cargo.",
     "paymentUnknownError": "No pudimos confirmar tu pago. No intentes pagar de nuevo; avísale a tu mesero.",

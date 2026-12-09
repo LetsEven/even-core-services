@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown, Minus, Plus, ShoppingBag } from "lucide-react";
@@ -30,6 +31,7 @@ export default function CartPage() {
   const { guestName } = useGuest();
   const { items, totalItems, setQuantity, orderNotes, setOrderNotes, updateOrderNotes, isLoading, hasLoaded } = useCart();
   const [notesOpen, setNotesOpen] = useState(false);
+  const [isNavigating, setIsNavigating] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const showImages = restaurant?.menu_show_images !== false;
 
@@ -213,14 +215,22 @@ export default function CartPage() {
                       const tieneNombre = isAuthenticated
                         ? !!profile?.firstName
                         : !!(guestName || storedGuestName());
+                      setIsNavigating(true);
                       navigateWithTable(tieneNombre ? "/order-confirm" : "/auth-selection?next=cart");
                     }}
-                    disabled={deshabilitado}
+                    disabled={deshabilitado || isNavigating}
                     className={`py-3 md:py-4 lg:py-5 text-even-evergreen rounded-full cursor-pointer font-normal h-fit shrink-0 flex items-center justify-center text-base md:text-lg lg:text-xl active:scale-95 transition-transform px-8 md:px-10 lg:px-12 bg-even-grass ${
                       deshabilitado ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
                     }`}
                   >
-                    {isLoading ? t("submittingCta") : t("orderCta")}
+                    {isLoading || isNavigating ? (
+                      <span className="flex items-center gap-2">
+                        <AsteriskSpinner />
+                        {isLoading ? t("submittingCta") : t("orderCta")}
+                      </span>
+                    ) : (
+                      t("orderCta")
+                    )}
                   </button>
                 </div>
                 {isPromoOnlyCart && (

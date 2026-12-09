@@ -253,6 +253,8 @@
     "notesPlaceholder": "Alergias, instrucciones especiales, comentarios...",
     "addToCartCta": "Agregar • ${amount} MXN",
     "updateCartCta": "Actualizar • ${amount} MXN",
+    "addingCta": "Agregando...",
+    "updatingCta": "Actualizando...",
     "removeItemTitle": "¿Quitar del carrito?",
     "removeItemMessage": "Se eliminará {name} de tu carrito.",
     "removeItemConfirm": "Quitar",

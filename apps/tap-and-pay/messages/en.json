@@ -399,6 +399,7 @@
     "notesTitle": "Anything we should know?",
     "notesPlaceholder": "Allergies, special instructions, comments...",
     "addToCartCta": "Add • ${amount} MXN",
+    "addingCta": "Adding...",
     "guestFallbackName": "Guest",
     "accountClosedError": "The table's bill is already closed. You were not charged.",
     "paymentUnknownError": "We couldn't confirm your payment. Don't pay again; let your server know.",

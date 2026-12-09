@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -426,16 +427,23 @@ export default function DishPage() {
                 type="button"
                 onClick={agregar}
                 disabled={!isFormValid || guardando || !!dish.is_out_of_stock}
-                className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center ${
+                className={`flex-1 text-even-evergreen py-3.5 md:py-4 lg:py-5 rounded-2xl flex items-center justify-center gap-2 ${
                   dish.is_out_of_stock
                     ? "bg-tone-400"
+                    : guardando
+                      ? "bg-even-grass opacity-70 cursor-wait"
                     : isFormValid
                       ? "bg-even-grass active:scale-95 transition-transform"
                       : "bg-tone-400 cursor-not-allowed opacity-60"
                 }`}
               >
+                {guardando && <AsteriskSpinner className="size-5 md:size-6" />}
                 <span className="text-base md:text-lg font-medium">
-                  {dish.is_out_of_stock ? t("outOfStock") : t("addToCartCta", { amount: importeTotal.toFixed(2) })}
+                  {dish.is_out_of_stock
+                    ? t("outOfStock")
+                    : guardando
+                      ? t("addingCta")
+                      : t("addToCartCta", { amount: importeTotal.toFixed(2) })}
                 </span>
               </button>
             </div>

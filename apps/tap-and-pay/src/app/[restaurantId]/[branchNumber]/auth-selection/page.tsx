@@ -1,5 +1,6 @@
 "use client";
 
+import { AsteriskSpinner } from "@even/ui";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Phone, ChevronDown, User } from "lucide-react";
@@ -297,7 +298,14 @@ export default function AuthSelectionPage() {
                   disabled={loading || !phoneNumber || phoneNumber.length < 8}
                   className="w-full bg-black hover:bg-warm-950 text-white py-3.5 rounded-full font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
                 >
-                  {loading ? t("sending") : tp("accessCta")}
+                  {loading ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <AsteriskSpinner />
+                      {t("sending")}
+                    </span>
+                  ) : (
+                    tp("accessCta")
+                  )}
                 </button>
               </form>
 
@@ -334,11 +342,14 @@ export default function AuthSelectionPage() {
                 disabled={loading || sendingCode || otp.length !== 6}
                 className="w-full bg-black hover:bg-warm-950 text-white py-3.5 rounded-full font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
               >
-                {sendingCode
-                  ? t("sending")
-                  : loading
-                    ? t("verifying")
-                    : t("verifyCode")}
+                {sendingCode || loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {sendingCode ? t("sending") : t("verifying")}
+                  </span>
+                ) : (
+                  t("verifyCode")
+                )}
               </button>
               <div className="text-center">
                 <button
@@ -427,7 +438,14 @@ export default function AuthSelectionPage() {
                 disabled={loading || !firstName || age === "" || !acceptedTerms}
                 className="w-full bg-black hover:bg-warm-950 text-white py-3 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-6"
               >
-                {loading ? t("saving") : t("continueCta")}
+                {loading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <AsteriskSpinner />
+                    {t("saving")}
+                  </span>
+                ) : (
+                  t("continueCta")
+                )}
               </button>
             </form>
           )}

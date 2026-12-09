@@ -220,7 +220,7 @@ export default function CartPage() {
                     }}
                     disabled={deshabilitado || isNavigating}
                     className={`py-3 md:py-4 lg:py-5 text-even-evergreen rounded-full cursor-pointer font-normal h-fit shrink-0 flex items-center justify-center text-base md:text-lg lg:text-xl active:scale-95 transition-transform px-8 md:px-10 lg:px-12 bg-even-grass ${
-                      deshabilitado ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
+                      deshabilitado || isNavigating ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
                     }`}
                   >
                     {isLoading || isNavigating ? (

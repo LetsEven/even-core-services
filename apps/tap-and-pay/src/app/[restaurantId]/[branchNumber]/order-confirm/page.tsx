@@ -179,7 +179,7 @@ export default function OrderConfirmPage() {
               }}
               disabled={isUnderMinimum || isNavigating}
               className={`w-full flex items-center justify-center gap-2 text-even-evergreen py-3 rounded-full cursor-pointer transition-all active:scale-90 bg-even-grass ${
-                isUnderMinimum ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
+                isUnderMinimum || isNavigating ? "opacity-50 cursor-not-allowed" : "animate-pulse-button"
               }`}
             >
               {isNavigating && <AsteriskSpinner />}

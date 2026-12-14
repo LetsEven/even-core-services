@@ -19,7 +19,7 @@ export function middleware(request: NextRequest) {
     default-src 'self';
     script-src 'self' 'nonce-${nonce}' https://ecartpay.com https://pay.ecart.com https://applepay.cdn-apple.com https://pay.google.com;
     style-src 'self' 'unsafe-inline';
-    img-src 'self' data: blob: ${backendUrl} https://*.supabase.co https://www.gstatic.com https://*.givex.com https://storage.googleapis.com;
+    img-src 'self' data: blob: ${backendUrl} https://*.supabase.co https://www.gstatic.com https://*.givex.com https://storage.googleapis.com https://joinposter.com;
     font-src 'self' https://applepay.cdn-apple.com;
     connect-src 'self' ${backendUrl} ${wsProtocol}://${backendHost}${devUrls} https://*.ecartpay.com https://pay.ecart.com https://app.ecart.com https://applepay.cdn-apple.com https://checkoutdev.ecartpay.com https://pay.google.com https://google.com https://www.google.com;
     frame-src https://ecartpay.com https://pay.ecart.com https://app.ecart.com https://checkout.ecartpay.com https://applepay.cdn-apple.com https://*.apple.com https://pay.google.com;

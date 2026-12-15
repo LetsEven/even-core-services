@@ -15,7 +15,8 @@ import BranchSelectionModal from "@/components/modals/BranchSelectionModal";
 import { calculateCommissions } from "@/utils/commissionCalculator";
 import { restaurantService } from "@/services/restaurant.service";
 import { cartService } from "@/services/cart.service";
-import { computeTipAmount, MINIMUM_AMOUNT, TIP_PRESETS } from "@even/payments";
+import { computeTipAmount, DEFAULT_TIP_PERCENTAGE, MINIMUM_AMOUNT } from "@even/payments";
+import { TipPicker } from "@even/ui/diner";
 
 export default function OrderConfirmPage() {
   const t = useTranslations("OrderConfirmPage");
@@ -36,9 +37,8 @@ export default function OrderConfirmPage() {
 
   const baseAmount = cartState.totalPrice;
 
-  const [tipPercentage, setTipPercentage] = useState(10);
+  const [tipPercentage, setTipPercentage] = useState(DEFAULT_TIP_PERCENTAGE);
   const [customTip, setCustomTip] = useState("");
-  const [showCustomTipInput, setShowCustomTipInput] = useState(false);
   const [scheduledPickupTime, setScheduledPickupTime] = useState<string | null>(
     null,
   );
@@ -200,8 +200,8 @@ export default function OrderConfirmPage() {
               {/* Propina label + botones */}
               <div className="flex items-center gap-4">
                 <div className="h-4 w-16 bg-tone-200 rounded-full animate-pulse flex-shrink-0" />
-                <div className="grid grid-cols-5 gap-2 flex-1">
-                  {Array.from({ length: 5 }).map((_, i) => (
+                <div className="grid grid-cols-4 gap-2 flex-1">
+                  {Array.from({ length: 4 }).map((_, i) => (
                     <div
                       key={i}
                       className="h-8 bg-tone-100 rounded-full animate-pulse"
@@ -290,72 +290,13 @@ export default function OrderConfirmPage() {
 
             {/* Propina */}
             <div className="mb-4">
-              <div className="flex items-center gap-4 mb-3">
-                <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
-                  {tc("tip")}
-                </span>
-                <div className="grid grid-cols-5 gap-2 flex-1">
-                  {TIP_PRESETS.map((percentage) => (
-                    <button
-                      key={percentage}
-                      disabled={isNavigating}
-                      onClick={() => {
-                        handleTipPercentage(percentage);
-                        setShowCustomTipInput(false);
-                      }}
-                      className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                        tipPercentage === percentage && !showCustomTipInput
-                          ? "bg-even-grass text-even-evergreen"
-                          : "bg-surface hover:border-tone-400"
-                      }`}
-                    >
-                      {percentage === 0 ? "0%" : `${percentage}%`}
-                    </button>
-                  ))}
-                  <button
-                    disabled={isNavigating}
-                    onClick={() => {
-                      setShowCustomTipInput(true);
-                      setTipPercentage(0);
-                    }}
-                    className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                      showCustomTipInput
-                        ? "bg-even-grass text-even-evergreen"
-                        : "bg-surface hover:border-tone-400"
-                    }`}
-                  >
-                    $
-                  </button>
-                </div>
-              </div>
-
-              {showCustomTipInput && (
-                <div className="flex flex-col gap-2 mb-3">
-                  <div className="relative w-full">
-                    <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black text-sm">
-                      $
-                    </span>
-                    <input
-                      type="number"
-                      value={customTip}
-                      onChange={(e) => handleCustomTipChange(e.target.value)}
-                      placeholder="0.00"
-                      step="0.01"
-                      min="0"
-                      autoFocus
-                      className="w-full pl-8 pr-4 py-1 md:py-1.5 lg:py-2 border border-stroke/40 rounded-full focus:outline-none focus:ring focus:ring-tone-400 focus:border-transparent text-black text-center bg-surface [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {tipAmount > 0 && (
-                <div className="flex justify-end items-center mt-2 text-sm">
-                  <span className="text-even-grass font-medium">
-                    +${tipAmount.toFixed(2)} MXN
-                  </span>
-                </div>
-              )}
+              <TipPicker
+                tipPercentage={tipPercentage}
+                customTip={customTip}
+                onTipPercentage={handleTipPercentage}
+                onCustomTipChange={handleCustomTipChange}
+                labelClassName="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap"
+              />
             </div>
 
             {/* Alerta mínimo */}

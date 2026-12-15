@@ -476,5 +476,12 @@
     "heroTitle": "Welcome",
     "heroSubtitle": "Order directly from your table and <highlight>enjoy without waiting</highlight>.",
     "heroFootnote": "Scan the QR code or tap the card at your table to access the digital menu."
+  },
+  "TipPicker": {
+    "tipLabel": "Tip",
+    "customTipLabel": "Tip $",
+    "backToPercentages": "Back to percentages",
+    "closeCta": "Close",
+    "confirmCta": "Confirm tip"
   }
 }

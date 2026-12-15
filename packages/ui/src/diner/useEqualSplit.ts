@@ -2,8 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/** Porcentajes de propina rápidos de la división en partes iguales (además del campo libre). */
-export const EQUAL_SPLIT_TIP_OPTIONS = [0, 10, 15, 20];
 export const MIN_PEOPLE = 2;
 export const MAX_PEOPLE = 50;
 // A partir de aquí el anillo se queda en este número de segmentos.
@@ -66,27 +64,18 @@ export function useSplitRing(people: number): RingGeometry {
   return { slice, yours, rest, gapFull: RING_STROKE + Math.min(12, slice * 0.15) };
 }
 
-/** Acepta solo números con un punto decimal opcional (o vacío) en el campo de propina libre. */
-export function isValidTipInput(value: string): boolean {
-  return value === "" || /^\d*\.?\d*$/.test(value);
-}
-
 /**
- * Lógica de la división en partes iguales: límites del selector de personas y propina rápida.
+ * Lógica de la división en partes iguales: límites del selector de personas.
  * La presentación (`EqualSplitView`) solo pinta lo que devuelve.
  */
 export function useEqualSplit({
   people,
   onPeopleChange,
-  tipOptions = EQUAL_SPLIT_TIP_OPTIONS,
 }: {
   people: number;
   onPeopleChange: (people: number) => void;
-  /** Porcentajes rápidos de propina; por defecto incluye 0 %. */
-  tipOptions?: number[];
 }) {
   return {
-    tipOptions,
     canDecrement: people > MIN_PEOPLE,
     canIncrement: people < MAX_PEOPLE,
     decrement: () => onPeopleChange(Math.max(MIN_PEOPLE, people - 1)),

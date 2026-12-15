@@ -383,5 +383,12 @@
     "errorLoadingMessage": "We couldn't load the dish",
     "backToHomeSubtitle": "Return to the home page",
     "tryAgainLater": "Please try again later"
+  },
+  "TipPicker": {
+    "tipLabel": "Tip",
+    "customTipLabel": "Tip $",
+    "backToPercentages": "Back to percentages",
+    "closeCta": "Close",
+    "confirmCta": "Confirm tip"
   }
 }

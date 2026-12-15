@@ -4,7 +4,7 @@ import { AsteriskSpinner } from "@even/ui";
 import { Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { TipPicker } from "./PayTipViews";
+import { TipPicker } from "@even/ui/diner";
 
 const MIN_PEOPLE = 2;
 const MAX_PEOPLE = 50;

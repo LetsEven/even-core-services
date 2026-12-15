@@ -364,5 +364,12 @@
     "switchLanguage": "Cambiar idioma",
     "showMoreOptions": "+{count} más",
     "showLessOptions": "Ver menos"
+  },
+  "TipPicker": {
+    "tipLabel": "Propina",
+    "customTipLabel": "Propina $",
+    "backToPercentages": "Volver a porcentajes",
+    "closeCta": "Cerrar",
+    "confirmCta": "Confirmar propina"
   }
 }

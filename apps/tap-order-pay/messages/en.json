@@ -361,5 +361,12 @@
     "promoOnlyWarning": "Add another product to continue",
     "removeItem": "Remove",
     "unavailableBadge": "Not available now"
+  },
+  "TipPicker": {
+    "tipLabel": "Tip",
+    "customTipLabel": "Tip $",
+    "backToPercentages": "Back to percentages",
+    "closeCta": "Close",
+    "confirmCta": "Confirm tip"
   }
 }

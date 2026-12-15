@@ -90,7 +90,7 @@ export {
   withoutHeldAmount,
   type TableChargeBlock,
 } from "./table-payment";
-export { computeTipAmount, MINIMUM_AMOUNT, TIP_PRESETS } from "./tip";
+export { computeTipAmount, DEFAULT_TIP_PERCENTAGE, MINIMUM_AMOUNT, TIP_PRESETS } from "./tip";
 export { CARD_EXPIRY_YEARS_AHEAD, getCardExpiryYears } from "./card-expiry";
 export {
   createInvoiceService,

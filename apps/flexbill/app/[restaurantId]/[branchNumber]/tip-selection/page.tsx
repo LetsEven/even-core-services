@@ -7,7 +7,7 @@ import { useTable } from "@/app/context/TableContext";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
 import { getRestaurantData } from "@/app/utils/restaurantData";
 import MenuHeaderBack from "@/app/components/headers/MenuHeaderBack";
-import { EqualSplitView } from "@even/ui/diner";
+import { EqualSplitView, TipPicker } from "@even/ui/diner";
 import { CircleAlert, X } from "lucide-react";
 import {
   calculateFlexBillItemCommission,
@@ -25,7 +25,7 @@ import {
   computeTipAmount,
   equalShare,
   TABLE_PAYMENT_MINIMUM_AMOUNT as MINIMUM_AMOUNT,
-  TIP_PRESETS,
+  DEFAULT_TIP_PERCENTAGE,
   withoutHeldAmount,
 } from "@even/payments";
 
@@ -54,14 +54,13 @@ export default function TipSelectionPage() {
   const amount = searchParams.get("amount");
   const userName = searchParams.get("userName");
 
-  const [tipPercentage, setTipPercentage] = useState(10);
+  const [tipPercentage, setTipPercentage] = useState(DEFAULT_TIP_PERCENTAGE);
   const [customTip, setCustomTip] = useState("");
   const [customPaymentAmount, setCustomPaymentAmount] = useState("");
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [showTotalModal, setShowTotalModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isNavigating, setIsNavigating] = useState(false);
-  const [showCustomTipInput, setShowCustomTipInput] = useState(false);
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>("all");
   const [showUserSelector, setShowUserSelector] = useState(false);
   const [dropdownPosition, setDropdownPosition] = useState<{
@@ -545,8 +544,8 @@ export default function TipSelectionPage() {
                   <div>
                     <div className="flex items-center gap-3 mb-2">
                       <div className="h-4 bg-tone-200 rounded w-16"></div>
-                      <div className="grid grid-cols-5 gap-2 flex-1">
-                        {[1, 2, 3, 4, 5].map((i) => (
+                      <div className="grid grid-cols-4 gap-2 flex-1">
+                        {[1, 2, 3, 4].map((i) => (
                           <div
                             key={i}
                             className="h-7 bg-tone-200 rounded-full"
@@ -608,16 +607,8 @@ export default function TipSelectionPage() {
           people={equalPeopleCount}
           onPeopleChange={(n) => setEqualPeople(String(n))}
           tipPercentage={tipPercentage}
-          showCustomTip={showCustomTipInput}
           customTip={customTip}
-          onTipPercentage={(p) => {
-            handleTipPercentage(p);
-            setShowCustomTipInput(false);
-          }}
-          onCustomTipOpen={() => {
-            setShowCustomTipInput(true);
-            setTipPercentage(0);
-          }}
+          onTipPercentage={handleTipPercentage}
           onCustomTipChange={handleCustomTipChange}
           tipAmount={displayPropina}
           total={paymentAmount}
@@ -957,72 +948,12 @@ export default function TipSelectionPage() {
 
                     {/* Selección de propina */}
                     <div className="md:mb-4 lg:mb-5">
-                      {/* Propina label y botones de porcentaje */}
-                      <div className="flex items-center gap-4 mb-3">
-                        <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
-                          {t("tipLabel")}
-                        </span>
-                        {/* Tip Percentage Buttons */}
-                        <div className="grid grid-cols-5 gap-2 flex-1">
-                          {TIP_PRESETS.map((percentage) => (
-                            <button
-                              key={percentage}
-                              onClick={() => {
-                                handleTipPercentage(percentage);
-                                setShowCustomTipInput(false);
-                              }}
-                              className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                                tipPercentage === percentage &&
-                                !showCustomTipInput
-                                  ? "bg-even-grass text-even-evergreen"
-                                  : "bg-surface hover:border-tone-400"
-                              }`}
-                            >
-                              {percentage === 0 ? "0%" : `${percentage}%`}
-                            </button>
-                          ))}
-                          {/* Custom Tip Button */}
-                          <button
-                            onClick={() => {
-                              setShowCustomTipInput(true);
-                              setTipPercentage(0);
-                            }}
-                            className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                              showCustomTipInput
-                                ? "bg-even-grass text-even-evergreen"
-                                : "bg-surface hover:border-tone-400"
-                            }`}
-                          >
-                            $
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Custom Tip Input - Solo se muestra cuando showCustomTipInput es true */}
-                      {showCustomTipInput && (
-                        <div className="flex flex-col gap-2 mb-3">
-                          <div className="relative w-full">
-                            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black text-base">
-                              $
-                            </span>
-                            <input
-                              type="text"
-                              inputMode="decimal"
-                              pattern="[0-9]*\.?[0-9]*"
-                              value={customTip}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                                  handleCustomTipChange(value);
-                                }
-                              }}
-                              placeholder="0.00"
-                              autoFocus
-                              className="w-full pl-8 pr-4 py-1 md:py-1.5 lg:py-2 border border-stroke/40 rounded-full focus:outline-none focus:ring focus:ring-even-grass focus:border-transparent text-black text-center text-base bg-surface"
-                            />
-                          </div>
-                        </div>
-                      )}
+                      <TipPicker
+                        tipPercentage={tipPercentage}
+                        customTip={customTip}
+                        onTipPercentage={handleTipPercentage}
+                        onCustomTipChange={handleCustomTipChange}
+                      />
 
                       {displayPropina > 0 && (
                         <div className="flex justify-end items-center mt-2 text-sm">
@@ -1166,71 +1097,12 @@ export default function TipSelectionPage() {
 
                 {/* Selección de propina */}
                 <div>
-                  {/* Propina label y botones de porcentaje */}
-                  <div className="flex items-center gap-4 mb-3">
-                    <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
-                      {t("tipLabel")}
-                    </span>
-                    {/* Tip Percentage Buttons */}
-                    <div className="grid grid-cols-5 gap-2 flex-1">
-                      {TIP_PRESETS.map((percentage) => (
-                        <button
-                          key={percentage}
-                          onClick={() => {
-                            handleTipPercentage(percentage);
-                            setShowCustomTipInput(false);
-                          }}
-                          className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                            tipPercentage === percentage && !showCustomTipInput
-                              ? "bg-even-grass text-even-evergreen"
-                              : "bg-surface hover:border-tone-400"
-                          }`}
-                        >
-                          {percentage === 0 ? "0%" : `${percentage}%`}
-                        </button>
-                      ))}
-                      {/* Custom Tip Button */}
-                      <button
-                        onClick={() => {
-                          setShowCustomTipInput(true);
-                          setTipPercentage(0);
-                        }}
-                        className={`py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                          showCustomTipInput
-                            ? "bg-even-grass text-even-evergreen"
-                            : "bg-surface hover:border-tone-400"
-                        }`}
-                      >
-                        $
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Custom Tip Input - Solo se muestra cuando showCustomTipInput es true */}
-                  {showCustomTipInput && (
-                    <div className="flex flex-col gap-2 mb-3">
-                      <div className="relative w-full">
-                        <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black text-base">
-                          $
-                        </span>
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          pattern="[0-9]*\.?[0-9]*"
-                          value={customTip}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === "" || /^\d*\.?\d*$/.test(value)) {
-                              handleCustomTipChange(value);
-                            }
-                          }}
-                          placeholder="0.00"
-                          autoFocus
-                          className="w-full pl-8 pr-4 py-1 md:py-1.5 lg:py-2 border border-stroke/40 rounded-full focus:outline-none focus:ring focus:ring-even-grass focus:border-transparent text-black text-center text-base bg-surface"
-                        />
-                      </div>
-                    </div>
-                  )}
+                  <TipPicker
+                    tipPercentage={tipPercentage}
+                    customTip={customTip}
+                    onTipPercentage={handleTipPercentage}
+                    onCustomTipChange={handleCustomTipChange}
+                  />
 
                   {displayPropina > 0 && (
                     <div className="flex justify-end items-center mt-2 text-sm">

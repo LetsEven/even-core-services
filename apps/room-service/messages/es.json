@@ -383,5 +383,12 @@
     "errorLoadingMessage": "No pudimos cargar el platillo",
     "backToHomeSubtitle": "Regresar a la página principal",
     "tryAgainLater": "Por favor intenta de nuevo más tarde"
+  },
+  "TipPicker": {
+    "tipLabel": "Propina",
+    "customTipLabel": "Propina $",
+    "backToPercentages": "Volver a porcentajes",
+    "closeCta": "Cerrar",
+    "confirmCta": "Confirmar propina"
   }
 }

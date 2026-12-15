@@ -364,5 +364,12 @@
     "switchLanguage": "Switch language",
     "showMoreOptions": "+{count} more",
     "showLessOptions": "Show less"
+  },
+  "TipPicker": {
+    "tipLabel": "Tip",
+    "customTipLabel": "Tip $",
+    "backToPercentages": "Back to percentages",
+    "closeCta": "Close",
+    "confirmCta": "Confirm tip"
   }
 }

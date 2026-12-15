@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { InfoButton, TipPicker } from "@/app/components/PayTipViews";
+import { TipPicker } from "@even/ui/diner";
+import { InfoButton } from "@/app/components/PayTipViews";
 import { avatarColor } from "@/app/utils/avatarColor";
 
 // "Elige lo tuyo": platillos con varias piezas se abren para pagar solo algunas.

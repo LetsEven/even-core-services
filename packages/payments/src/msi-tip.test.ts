@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateCommissions } from "./commissions";
 import { computeMsiTotal } from "./msi";
-import { computeTipAmount, MINIMUM_AMOUNT, TIP_PRESETS } from "./tip";
+import { computeTipAmount, DEFAULT_TIP_PERCENTAGE, MINIMUM_AMOUNT, TIP_PRESETS } from "./tip";
 
 // Valores de oro de la fórmula inline que usaban las 5 apps: total / (1 - rate/100 * 1.16).
 const legacy = (total: number, rate: number) => total / (1 - (rate / 100) * 1.16);
@@ -24,7 +24,8 @@ describe("computeMsiTotal", () => {
 
 describe("propina", () => {
   it("presets y mínimo", () => {
-    expect([...TIP_PRESETS]).toEqual([0, 10, 15, 20]);
+    expect([...TIP_PRESETS]).toEqual([10, 15, 20]);
+    expect(DEFAULT_TIP_PERCENTAGE).toBe(15);
     expect(MINIMUM_AMOUNT).toBe(20);
   });
 

@@ -237,10 +237,8 @@
     "remainingLabel": "Remaining:",
     "tableTotalNumbered": "Table {table} total:",
     "selectedSubtotalLabel": "Subtotal",
-    "closeCta": "Close",
     "remainingLegend": "Remaining {amount}",
     "payAllCta": "Pay it all · {amount}",
-    "backToPercentages": "Back to percentages",
     "confirmCta": "Confirm tip",
     "removeItemAria": "Remove {name}",
     "breakdownAria": "See breakdown",
@@ -261,7 +259,6 @@
     "paidLegend": "Paid {amount}",
     "totalToPayLabel": "Total to pay",
     "enterAmountCta": "Enter an amount",
-    "customTipLabel": "Tip $",
     "closeBillTitle": "Close the bill",
     "alreadyPaidLabel": "Already paid",
     "piecesOfYours": "{n} of {total} yours",
@@ -463,5 +460,12 @@
     "selectExactly": "Select {count}",
     "selectBetween": "Select {min} to {max}",
     "selectUpTo": "Select up to {max}"
+  },
+  "TipPicker": {
+    "tipLabel": "Tip",
+    "customTipLabel": "Tip $",
+    "backToPercentages": "Back to percentages",
+    "closeCta": "Close",
+    "confirmCta": "Confirm tip"
   }
 }

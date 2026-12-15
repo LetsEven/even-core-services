@@ -5,11 +5,12 @@
  */
 export { default as AddLoyaltyCardButton } from "./AddLoyaltyCardButton";
 export { default as EqualSplitView } from "./EqualSplitView";
-export { useEqualSplit, useSplitRing, ringSegments, isValidTipInput, type RingGeometry, type RingSegment } from "./useEqualSplit";
+export { useEqualSplit, useSplitRing, ringSegments, type RingGeometry, type RingSegment } from "./useEqualSplit";
 export { default as HighDemandBanner } from "./HighDemandBanner";
 export { default as InvoiceModal } from "./InvoiceModal";
 export { default as ItemCustomizations } from "./ItemCustomizations";
 export { default as POSBlockedModal } from "./POSBlockedModal";
+export { default as TipPicker, type TipPickerProps } from "./TipPicker";
 export { default as UnavailableCartRow } from "./UnavailableCartRow";
 export {
   default as UnavailableItemsModal,

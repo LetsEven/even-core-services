@@ -6,11 +6,11 @@ import {
   RING_CIRCUMFERENCE,
   RING_RADIUS,
   RING_STROKE,
-  isValidTipInput,
   useEqualSplit,
   useSplitRing,
   type RingSegment,
 } from "./useEqualSplit";
+import TipPicker from "./TipPicker";
 
 type Props = {
   tableNumber: string | null | undefined;
@@ -19,18 +19,14 @@ type Props = {
   people: number;
   onPeopleChange: (people: number) => void;
   tipPercentage: number;
-  showCustomTip: boolean;
   customTip: string;
   onTipPercentage: (percentage: number) => void;
-  onCustomTipOpen: () => void;
   onCustomTipChange: (value: string) => void;
   tipAmount: number;
   total: number;
   isUnderMinimum: boolean;
   disabled: boolean;
   loading?: boolean;
-  /** Porcentajes rápidos de propina; si se omite, 0/10/15/20 %. */
-  tipOptions?: number[];
   onContinue: () => void;
 };
 
@@ -75,30 +71,20 @@ export default function EqualSplitView({
   people,
   onPeopleChange,
   tipPercentage,
-  showCustomTip,
   customTip,
   onTipPercentage,
-  onCustomTipOpen,
   onCustomTipChange,
   tipAmount,
   total,
   isUnderMinimum,
   disabled,
   loading = false,
-  tipOptions,
   onContinue,
 }: Props) {
   const t = useTranslations("TipSelectionPage");
   const tc = useTranslations("Common");
-  const split = useEqualSplit({ people, onPeopleChange, tipOptions });
+  const split = useEqualSplit({ people, onPeopleChange });
   const display = { fontFamily: "var(--font-jakarta), system-ui, sans-serif" };
-
-  const chipClass = (active: boolean) =>
-    `py-1 md:py-1.5 lg:py-2 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-      active
-        ? "bg-even-grass text-even-evergreen"
-        : "bg-surface hover:border-tone-400"
-    }`;
 
   return (
     <div className="flex-1 flex flex-col">
@@ -170,52 +156,14 @@ export default function EqualSplitView({
           </button>
         </div>
 
-        <div className="flex items-center gap-4 mt-5">
-          <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">
-            {t("tipLabel")}
-          </span>
-          <div
-            className={`grid ${split.tipOptions.length >= 4 ? "grid-cols-5" : "grid-cols-4"} gap-2 flex-1`}
-          >
-            {split.tipOptions.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => onTipPercentage(p)}
-                className={chipClass(tipPercentage === p && !showCustomTip)}
-              >
-                {p === 0 ? "0%" : `${p}%`}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={onCustomTipOpen}
-              className={chipClass(showCustomTip)}
-            >
-              $
-            </button>
-          </div>
+        <div className="mt-5">
+          <TipPicker
+            tipPercentage={tipPercentage}
+            customTip={customTip}
+            onTipPercentage={onTipPercentage}
+            onCustomTipChange={onCustomTipChange}
+          />
         </div>
-
-        {showCustomTip && (
-          <div className="relative w-full mt-3">
-            <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-black text-base">
-              $
-            </span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={customTip}
-              onChange={(e) => {
-                const v = e.target.value;
-                if (isValidTipInput(v)) onCustomTipChange(v);
-              }}
-              placeholder="0.00"
-              autoFocus
-              className="w-full pl-8 pr-4 py-1 md:py-1.5 lg:py-2 border border-stroke/40 rounded-full focus:outline-none focus:ring focus:ring-tone-400 focus:border-transparent text-black text-center text-base bg-surface"
-            />
-          </div>
-        )}
 
         {isUnderMinimum && share > 0 && (
           <p className="text-danger-600 text-sm mt-3">

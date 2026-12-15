@@ -4,7 +4,6 @@ import {
   MAX_PEOPLE,
   MIN_PEOPLE,
   RING_CIRCUMFERENCE,
-  isValidTipInput,
   ringSegments,
   useEqualSplit,
   useSplitRing,
@@ -43,11 +42,6 @@ describe("useEqualSplit", () => {
     act(() => result.current.increment());
     expect(onChange).toHaveBeenLastCalledWith(MAX_PEOPLE);
   });
-
-  it("ofrece los porcentajes de propina rápidos", () => {
-    const { result } = renderHook(() => useEqualSplit({ people: 3, onPeopleChange: () => {} }));
-    expect(result.current.tipOptions).toEqual([0, 10, 15, 20]);
-  });
 });
 
 describe("useSplitRing", () => {
@@ -55,11 +49,4 @@ describe("useSplitRing", () => {
     const { result } = renderHook(() => useSplitRing(40));
     expect(result.current.slice).toBeCloseTo(RING_CIRCUMFERENCE / 15);
   });
-});
-
-describe("isValidTipInput", () => {
-  it.each([["", true], ["12", true], ["12.5", true], [".5", true], ["1.2.3", false], ["abc", false], ["-3", false]])(
-    "%j -> %s",
-    (value, ok) => expect(isValidTipInput(value)).toBe(ok),
-  );
 });

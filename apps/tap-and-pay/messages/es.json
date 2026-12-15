@@ -237,10 +237,8 @@
     "remainingLabel": "Restante:",
     "tableTotalNumbered": "Total mesa {table}:",
     "selectedSubtotalLabel": "Subtotal",
-    "closeCta": "Cerrar",
     "remainingLegend": "Restante {amount}",
     "payAllCta": "Pagar todo · {amount}",
-    "backToPercentages": "Volver a porcentajes",
     "confirmCta": "Confirmar propina",
     "removeItemAria": "Quitar {name}",
     "breakdownAria": "Ver desglose",
@@ -261,7 +259,6 @@
     "paidLegend": "Pagado {amount}",
     "totalToPayLabel": "Total a pagar",
     "enterAmountCta": "Escribe un monto",
-    "customTipLabel": "Propina $",
     "closeBillTitle": "Cierra la cuenta",
     "alreadyPaidLabel": "Ya pagado",
     "piecesOfYours": "{n} de {total} tuyos",
@@ -463,5 +460,12 @@
     "selectExactly": "Selecciona {count}",
     "selectBetween": "Selecciona de {min} a {max}",
     "selectUpTo": "Selecciona hasta {max}"
+  },
+  "TipPicker": {
+    "tipLabel": "Propina",
+    "customTipLabel": "Propina $",
+    "backToPercentages": "Volver a porcentajes",
+    "closeCta": "Cerrar",
+    "confirmCta": "Confirmar propina"
   }
 }

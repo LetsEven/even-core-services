@@ -1,6 +1,8 @@
 "use client";
 
+import { DEFAULT_TIP_PERCENTAGE } from "@even/payments";
 import { AsteriskSpinner } from "@even/ui";
+import { TipPicker } from "@even/ui/diner";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
@@ -24,9 +26,8 @@ export default function OrderConfirmPage() {
     prefetchWithTable("/order-card-selection");
   }, [prefetchWithTable]);
 
-  const [tipPercentage, setTipPercentage] = useState(10);
+  const [tipPercentage, setTipPercentage] = useState(DEFAULT_TIP_PERCENTAGE);
   const [customTip, setCustomTip] = useState("");
-  const [showCustomTipInput, setShowCustomTipInput] = useState(false);
   const [isNavigating, setIsNavigating] = useState(false);
 
   const tipAmount = useMemo(() => {
@@ -93,66 +94,19 @@ export default function OrderConfirmPage() {
             </div>
 
             <div className="mb-4">
-              <div className="flex items-center gap-4 mb-3">
-                <span className="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap">{t("tip")}</span>
-                <div className="grid grid-cols-5 gap-2 flex-1">
-                  {[0, 10, 15, 20].map((percentage) => (
-                    <button
-                      key={percentage}
-                      type="button"
-                      onClick={() => {
-                        setTipPercentage(percentage);
-                        setCustomTip("");
-                        setShowCustomTipInput(false);
-                      }}
-                      className={`py-1 md:py-1.5 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                        tipPercentage === percentage && !showCustomTipInput
-                          ? "bg-even-grass text-even-evergreen"
-                          : "bg-surface hover:border-tone-400"
-                      }`}
-                    >
-                      {percentage}%
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowCustomTipInput(true);
-                      setTipPercentage(0);
-                    }}
-                    className={`py-1 md:py-1.5 rounded-full border border-stroke/40 text-black transition-colors cursor-pointer ${
-                      showCustomTipInput ? "bg-even-grass text-even-evergreen" : "bg-surface hover:border-tone-400"
-                    }`}
-                  >
-                    $
-                  </button>
-                </div>
-              </div>
-
-              {showCustomTipInput && (
-                <div className="relative w-full mb-3">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-black text-sm">$</span>
-                  <input
-                    type="number"
-                    value={customTip}
-                    onChange={(e) => {
-                      setCustomTip(e.target.value);
-                      setTipPercentage(0);
-                    }}
-                    placeholder="0.00"
-                    step="0.01"
-                    min="0"
-                    autoFocus
-                    className="w-full pl-8 pr-4 py-1 md:py-1.5 border border-stroke/40 rounded-full focus:outline-none focus:ring focus:ring-tone-400 text-black text-center bg-surface [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none [-moz-appearance:textfield]"
-                  />
-                </div>
-              )}
-
-              {tipAmount > 0 && (
-                <div className="flex justify-end items-center mt-2 text-sm">
-                  <span className="text-even-grass font-medium">+${tipAmount.toFixed(2)} MXN</span>
-                </div>
-              )}
+              <TipPicker
+                tipPercentage={tipPercentage}
+                customTip={customTip}
+                onTipPercentage={(percentage) => {
+                  setTipPercentage(percentage);
+                  setCustomTip("");
+                }}
+                onCustomTipChange={(value) => {
+                  setCustomTip(value);
+                  setTipPercentage(0);
+                }}
+                labelClassName="text-black font-medium text-base md:text-lg lg:text-xl whitespace-nowrap"
+              />
             </div>
 
             {isUnderMinimum && items.length > 0 && (

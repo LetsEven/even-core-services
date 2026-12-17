@@ -143,3 +143,35 @@ test("los pasos del pago no esperan a los participantes ni al estado de la divis
   await page.getByRole("button", { name: "Continuar" }).click();
   await expect(page.getByText("**** 4242")).toBeVisible();
 });
+
+test("confirmar pedido usa el selector de propina común: 15 % por defecto, sin 0 % y monto libre en $0", async ({ page }) => {
+  await mockOrdering(page);
+  await page.route(/\/api\/cart\?/, (route) =>
+    route.fulfill({
+      json: {
+        success: true,
+        data: {
+          cart_id: "cart_e2e",
+          items: [
+            { id: "ci_1", menu_item_id: 10, name: "Agua mineral", description: "", images: [], quantity: 1, price: 40, extraPrice: 0, customFields: [], subtotal: 40 },
+          ],
+          total_items: 1,
+          total_amount: 40,
+        },
+      },
+    }),
+  );
+  await page.goto(url("order-confirm"));
+
+  await expect(page.getByRole("button", { name: "15%", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "0%", exact: true })).toHaveCount(0);
+  await expect(page.getByText("$46.00 MXN")).toBeVisible();
+
+  await page.getByRole("button", { name: "$", exact: true }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("0");
+  await page.getByRole("button", { name: "Confirmar propina" }).click();
+  await expect(page.getByText("$40.00 MXN")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Continuar" }).click();
+  await expect(page).toHaveURL(/\/order-card-selection\?.*tipAmount=0\.00/);
+});

@@ -17,7 +17,7 @@ import CardScanner from "@/components/CardScanner";
 import Loader from "@/components/UI/Loader";
 import { useAuth } from "@/context/AuthContext";
 import { Camera } from "lucide-react";
-import { getCardExpiryYears } from "@even/payments";
+import { getCardExpiryYears, isBanorteDebitCard } from "@even/payments";
 
 const MONTHS = [
   "01",
@@ -109,9 +109,17 @@ function AddCardContent() {
     setExpMonthIdx(11); // December
     setExpYearIdx(2); // 3rd year in range (e.g. 2028)
     setCvv("123");
+    setErrors({});
   };
 
   const [isLoading, setIsLoading] = useState(false);
+
+  const cardNumberError = isBanorteDebitCard(cardNumber)
+    ? t("unsupportedCard")
+    : errors.cardNumber;
+  const canSave = Boolean(
+    fullName.trim() && cardNumber.trim() && cvv.trim() && !cardNumberError,
+  );
 
   const handleSave = async () => {
     const newErrors: typeof errors = {};
@@ -124,6 +132,8 @@ function AddCardContent() {
       setErrors(newErrors);
       return;
     }
+
+    if (cardNumberError) return;
 
     // Validar tarjeta repetida
     const lastFourDigits = cardNumber.replace(/\s+/g, "").slice(-4);
@@ -259,6 +269,7 @@ function AddCardContent() {
   }) => {
     setCardNumber(formatCardNumber(result.cardNumber));
     setFullName(result.cardholderName);
+    setErrors({});
     setShowScanner(false);
 
     // Parse expiryDate (MM/YY or MM/YYYY)
@@ -369,11 +380,11 @@ function AddCardContent() {
                     inputMode="numeric"
                     placeholder="**** 2098"
                     maxLength={19}
-                    className={`w-full px-3 py-3 text-black rounded-lg focus:outline-none focus:ring focus:ring-even-evergreen focus:border-transparent ${errors.cardNumber ? "border border-danger-500 bg-danger-50" : "bg-tone-100 border border-tone-200"}`}
+                    className={`w-full px-3 py-3 text-black rounded-lg focus:outline-none focus:ring focus:ring-even-evergreen focus:border-transparent ${cardNumberError ? "border border-danger-500 bg-danger-50" : "bg-tone-100 border border-tone-200"}`}
                   />
-                  {errors.cardNumber && (
+                  {cardNumberError && (
                     <p className="text-danger-500 text-xs mt-1">
-                      {errors.cardNumber}
+                      {cardNumberError}
                     </p>
                   )}
                 </div>
@@ -446,7 +457,9 @@ function AddCardContent() {
               <button
                 onClick={handleSave}
                 disabled={isLoading}
-                className="bg-even-grass text-even-evergreen hover:opacity-90 w-full py-3 rounded-full cursor-pointer transition-opacity mt-8 font-medium disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed"
+                // aria-disabled: se ve apagado pero el clic muestra qué falta
+                aria-disabled={isLoading || !canSave}
+                className="bg-even-grass text-even-evergreen hover:opacity-90 w-full py-3 rounded-full cursor-pointer transition-opacity mt-8 font-medium disabled:bg-even-grass/30 disabled:text-even-evergreen/40 disabled:cursor-not-allowed aria-disabled:bg-even-grass/30 aria-disabled:text-even-evergreen/40 aria-disabled:cursor-not-allowed"
               >
                 {isLoading ? t("savingCta") : t("saveCta")}
               </button>

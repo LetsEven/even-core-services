@@ -112,3 +112,4 @@ export {
   type TarjetaEmitida,
   type WalletCardService,
 } from "./loyalty-wallet";
+export { isBanorteDebitCard } from "./unsupported-cards";

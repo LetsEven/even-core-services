@@ -50,7 +50,8 @@ export interface PaymentTransaction {
 export interface ActiveUser {
   id: string;
   table_order_id: string;
-  user_id?: string;
+  user_id?: string | null;
+  guest_id?: string | null;
   guest_name?: string;
   amount_paid: number;
   created_at: string;

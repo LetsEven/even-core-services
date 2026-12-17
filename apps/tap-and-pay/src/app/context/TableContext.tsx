@@ -14,6 +14,7 @@ import { useAuth } from "./AuthContext";
 import { useRestaurant } from "./RestaurantContext";
 import { useOrderRealtime } from "../hooks/useOrderRealtime";
 import type { PaymentType } from "../types/payment";
+import { excludeStaff } from "../utils/staffParticipants";
 
 interface TableState {
   tableNumber: string;
@@ -241,9 +242,7 @@ export function TableProvider({ children }: { children: ReactNode }) {
 
           setState((prev) => ({
             ...prev,
-            activeUsers: Array.isArray(usersResponse.data)
-              ? usersResponse.data
-              : [],
+            activeUsers: excludeStaff(usersResponse.data),
             isSplitBillActive: splitResponse.data?.is_split_active || false,
             isLoading: false,
           }));
@@ -322,7 +321,7 @@ export function TableProvider({ children }: { children: ReactNode }) {
       if (response.success && response.data) {
         setState((prev) => ({
           ...prev,
-          activeUsers: Array.isArray(response.data) ? response.data : [],
+          activeUsers: excludeStaff(response.data),
         }));
       }
     } catch (error) {

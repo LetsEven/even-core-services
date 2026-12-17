@@ -24,9 +24,14 @@ test("muestra el formulario para agregar tarjeta", async ({ page }) => {
 test("valida los campos requeridos sin guardar la tarjeta", async ({ page }) => {
   const paymentsApi = await mockTapOrderApi(page);
   await page.goto(ADD_CARD);
-  await page.getByRole("button", { name: "Guardar" }).click();
+  const save = page.getByRole("button", { name: "Guardar" });
+  await expect(save).toBeDisabled();
+  // force: Playwright no hace clic en botones con aria-disabled.
+  await save.click({ force: true });
 
   await expect(page.getByText("Ingresa tu nombre completo")).toBeVisible();
+  await expect(page.getByText("Ingresa el número de tarjeta")).toBeVisible();
+  await expect(page.getByText("Ingresa el CVV")).toBeVisible();
   expect(paymentsApi.requests.filter((r) => r.method === "POST")).toEqual([]);
 });
 
@@ -46,4 +51,25 @@ test("guarda la tarjeta a través de @even/payments", async ({ page }) => {
     path: "/payment-methods",
     body: expect.objectContaining({ fullName: "Ana Lopez", cvv: "123" }),
   });
+});
+
+test("no deja guardar una tarjeta de débito Banorte", async ({ page }) => {
+  const paymentsApi = await mockTapOrderApi(page);
+  await page.goto(ADD_CARD);
+  await page.getByPlaceholder("John Doe").fill("Ana Lopez");
+  await page.getByPlaceholder("123").fill("123");
+
+  const message = page.getByText("Esta tarjeta no es compatible");
+  await page.getByPlaceholder("**** 2098").fill("4765 8800 0000 000");
+  await expect(message).toBeHidden();
+  await page.getByPlaceholder("**** 2098").fill("4765 8800 0000 0002");
+  await expect(message).toBeVisible();
+  const save = page.getByRole("button", { name: "Guardar" });
+  await expect(save).toBeDisabled();
+  await save.click({ force: true });
+  await expect(message).toBeVisible();
+
+  await page.getByPlaceholder("**** 2098").fill("4000 0566 5566 5556");
+  await expect(save).toBeEnabled();
+  expect(paymentsApi.requests.filter((r) => r.method === "POST")).toEqual([]);
 });

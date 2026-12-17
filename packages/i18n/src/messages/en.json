@@ -11,6 +11,7 @@
     "errorCardNumberRequired": "Enter the card number",
     "errorCvvRequired": "Enter the CVV",
     "duplicateCard": "A card ending in {digits} already exists",
+    "unsupportedCard": "This card isn't supported. Enter another one to continue.",
     "errorInvalidExpiry": "Invalid expiration date",
     "errorAddCardGeneric": "Couldn't add the card. Please try again.",
     "errorAddCardNetwork": "Couldn't add the card. Check your connection and try again."

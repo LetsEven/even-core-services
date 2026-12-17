@@ -11,6 +11,7 @@
     "errorCardNumberRequired": "Ingresa el número de tarjeta",
     "errorCvvRequired": "Ingresa el CVV",
     "duplicateCard": "Ya existe una tarjeta terminada en {digits}",
+    "unsupportedCard": "Esta tarjeta no es compatible. Ingresa otra para continuar.",
     "errorInvalidExpiry": "Fecha de expiración inválida",
     "errorAddCardGeneric": "No se pudo agregar la tarjeta. Intenta de nuevo.",
     "errorAddCardNetwork": "No se pudo agregar la tarjeta. Verifica tu conexión e intenta de nuevo."

@@ -146,7 +146,7 @@ export async function mockFlexBillApi(page: Page, { walletOrder, payments }: Fle
   ];
 
   // El layout carga el SDK de EcartPay; un stub vacío basta para el humo.
-  await page.route("https://pay.ecart.com/sdk/pay.js", (route) =>
+  await page.route("https://ecartpay.com/sdk/pay.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "" }),
   );
   // Socket.IO cuelga de la raíz del backend, no de /api. Sin tiempo real, la app sigue por HTTP.

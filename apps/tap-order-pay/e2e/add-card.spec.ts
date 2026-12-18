@@ -5,14 +5,14 @@ const ADD_CARD = "/15/1/add-card?table=2";
 
 test.beforeEach(async ({ page }) => {
   // El layout carga el SDK de EcartPay; un stub vacío basta para estas pantallas.
-  await page.route("https://pay.ecart.com/sdk/pay.js", (route) =>
+  await page.route("https://ecartpay.com/sdk/pay.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "" }),
   );
 });
 
 test("muestra el formulario para agregar tarjeta", async ({ page }) => {
   await mockTapOrderApi(page);
-  const sdk = page.waitForRequest("https://pay.ecart.com/sdk/pay.js");
+  const sdk = page.waitForRequest("https://ecartpay.com/sdk/pay.js");
   await page.goto(ADD_CARD);
 
   await expect(page).toHaveTitle("Even Tap Order & Pay");

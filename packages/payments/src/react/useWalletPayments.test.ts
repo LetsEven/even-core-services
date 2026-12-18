@@ -280,7 +280,7 @@ describe("useWalletPayments: eventos del SDK", () => {
 });
 
 describe("useWalletPayments: soporte y carga del SDK", () => {
-  const scripts = () => document.head.querySelectorAll('script[src="https://pay.ecart.com/sdk/pay.js"]').length;
+  const scripts = () => document.head.querySelectorAll('script[src="https://ecartpay.com/sdk/pay.js"]').length;
 
   it("con ApplePaySession carga el script una sola vez", async () => {
     const { opts } = setup();

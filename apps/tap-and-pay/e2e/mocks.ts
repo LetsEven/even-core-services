@@ -105,7 +105,7 @@ export async function mockTapAndPayApi(
   ];
 
   // El layout carga el SDK de EcartPay; un stub vacío basta para el humo.
-  await page.route("https://pay.ecart.com/sdk/pay.js", (route) =>
+  await page.route("https://ecartpay.com/sdk/pay.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "" }),
   );
   // Socket.IO reintenta solo; sin servidor la app sigue funcionando por HTTP.

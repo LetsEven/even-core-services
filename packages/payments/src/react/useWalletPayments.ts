@@ -12,7 +12,7 @@ import {
 } from "../wallet";
 import { clearCachedWalletOrder, getOrCreateWalletOrderId } from "../wallet-order-cache";
 
-const ECARTPAY_SDK_SRC = "https://pay.ecart.com/sdk/pay.js";
+const ECARTPAY_SDK_SRC = "https://ecartpay.com/sdk/pay.js";
 /** Espera máxima al SDK de wallets antes de darlo por no disponible. */
 const SDK_WAIT_MS = 8000;
 /** Respaldo si el botón nunca aparece en su contenedor. */

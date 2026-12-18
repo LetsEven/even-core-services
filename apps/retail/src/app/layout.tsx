@@ -44,7 +44,7 @@ export default async function RootLayout({
         style={{ fontFamily: "var(--font-dm-mono)" }}
       >
         <Script
-          src="https://pay.ecart.com/sdk/pay.js"
+          src="https://ecartpay.com/sdk/pay.js"
           strategy="afterInteractive"
         />
         <NextIntlClientProvider locale={locale} messages={messages}>

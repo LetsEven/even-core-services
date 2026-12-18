@@ -57,7 +57,7 @@ export async function mockRetailApi(page: Page, { order = retailOrder, payments 
   let paid: typeof retailOrder | null = null;
   const transactions: Array<Record<string, unknown>> = [];
 
-  await page.route("https://pay.ecart.com/sdk/pay.js", (route) =>
+  await page.route("https://ecartpay.com/sdk/pay.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "" }),
   );
   // Sin servidor de sockets la app sigue por HTTP (polling).

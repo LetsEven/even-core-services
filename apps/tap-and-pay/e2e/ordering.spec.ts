@@ -21,7 +21,7 @@ const menu = [
  */
 async function mockOrdering(page: Page, hold?: RegExp, noAccount = false) {
   await mockTapAndPayApi(page, noAccount ? { order: null } : {});
-  await page.route(`${API_URL}/restaurants/*/*/complete`, (route) =>
+  await page.route(`${API_URL}/restaurants/*/*/complete*`, (route) =>
     route.fulfill({
       json: { success: true, data: { restaurant: { ...restaurant, tap_pay_ordering_enabled: true, tap_pay_ordering_opens_folio: noAccount }, menu } },
     }),
@@ -73,7 +73,7 @@ test("el carrito muestra su skeleton, no el aviso de vacío, mientras carga", as
 });
 
 test("el skeleton del menú deja paso al menú", async ({ page }) => {
-  const release = await mockOrdering(page, /\/complete$/);
+  const release = await mockOrdering(page, /\/complete(\?|$)/);
   await page.goto(url("menu"));
 
   await expect(page.locator(".animate-pulse").first()).toBeVisible();

@@ -10,13 +10,16 @@ interface AvailabilityItem {
 // "unavailable": hay platillos del carrito fuera de su horario.
 export type CartBlock = "closed" | "unavailable" | null;
 
-// true si el platillo no está en el menú activo por su horario. Solo aplica a
-// restaurantes con menú por horario (el backend manda menu_valid_until).
+// true si el platillo no está en el menú activo. Solo aplica con menú por
+// horario (menu_valid_until) o si la sucursal oculta algo en este servicio.
 // Durante una recarga se sigue usando el menú anterior para no parpadear.
 export function useIsOffSchedule() {
-  const { orderableFrom, menuValidUntil, availableItemIds } = useRestaurant();
+  const { restaurant, orderableFrom, menuValidUntil, availableItemIds } =
+    useRestaurant();
   const checkSchedule =
-    !!menuValidUntil && !orderableFrom && availableItemIds.size > 0;
+    (!!menuValidUntil || !!restaurant?.menu_limited_by_service) &&
+    !orderableFrom &&
+    availableItemIds.size > 0;
   return (menuItemId: number) =>
     checkSchedule && !availableItemIds.has(menuItemId);
 }

@@ -200,7 +200,7 @@ export default function DishDetailPage() {
       setDishError(null);
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/menu/items/${dishId}?restaurantId=${restaurantId}&branchNumber=${branchNumber}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/menu/items/${dishId}?restaurantId=${restaurantId}&branchNumber=${branchNumber}&service=flex-bill`,
         );
         if (!response.ok) {
           setDishError(response.status === 404 ? "not_found" : "error");

@@ -137,7 +137,7 @@ export default function DishDetailPage() {
       setDishError(null);
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/menu/items/${dishId}?restaurantId=${params.restaurantId}&branchNumber=${params.branchNumber}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/menu/items/${dishId}?restaurantId=${params.restaurantId}&branchNumber=${params.branchNumber}&service=tap-order-pay`,
         );
         if (!response.ok) {
           setDishError(response.status === 404 ? "not_found" : "error");

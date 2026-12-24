@@ -13,6 +13,7 @@ export interface Restaurant {
   billing_enabled?: boolean;
   // Override por sucursal (/complete); false = menú sin fotos de platillos
   menu_show_images?: boolean;
+  menu_limited_by_service?: boolean;
   opening_hours?: {
     [key: string]: {
       is_closed: boolean;

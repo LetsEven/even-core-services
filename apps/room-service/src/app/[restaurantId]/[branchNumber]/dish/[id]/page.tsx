@@ -138,7 +138,9 @@ export default function DishDetailPage() {
 
       try {
         const API_URL = process.env.NEXT_PUBLIC_API_URL;
-        const response = await fetch(`${API_URL}/menu/items/${dishId}`);
+        const response = await fetch(
+          `${API_URL}/menu/items/${dishId}?restaurantId=${params.restaurantId}&branchNumber=${params.branchNumber}&service=room-service`,
+        );
 
         if (!response.ok) {
           setDishError(response.status === 404 ? "not_found" : "error");

@@ -157,6 +157,7 @@ class CartApiService {
           restaurant_id: this.restaurantId,
           branch_number: this.branchNumber,
           special_instructions: specialInstructions || null,
+          service: "room-service",
         }),
       },
     );

@@ -56,7 +56,7 @@ class CartOrderService {
     const llave = `${restaurantId}-${branchNumber}`;
     const guardado = this.menus.get(llave);
     if (guardado && Date.now() - guardado.desde < MENU_TTL_MS) return guardado.promesa;
-    const promesa = fetch(`${API_URL}/restaurants/${restaurantId}/${branchNumber}/complete`)
+    const promesa = fetch(`${API_URL}/restaurants/${restaurantId}/${branchNumber}/complete?service=tap-pay`)
       .then(async (res) => {
         if (!res.ok) throw new Error("menu_unavailable");
         const json = await res.json();

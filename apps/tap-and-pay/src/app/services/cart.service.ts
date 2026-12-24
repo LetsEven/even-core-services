@@ -98,6 +98,7 @@ class CartApiService {
         custom_fields: input.customFields,
         extra_price: input.extraPrice,
         price: input.price,
+        service: "tap-pay",
         ...(input.specialInstructions
           ? { special_instructions: input.specialInstructions }
           : {}),

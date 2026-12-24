@@ -108,8 +108,8 @@
     "errorSave": "No pudimos guardar tu aceptación. Intenta de nuevo."
   },
   "UnavailableItemsModal": {
-    "title": "Fuera de horario",
-    "subtitle": "{count, plural, one {Este platillo ya no está disponible a esta hora.} other {Estos platillos ya no están disponibles a esta hora.}}",
+    "title": "Ya no está disponible",
+    "subtitle": "{count, plural, one {Este platillo ya no está disponible.} other {Estos platillos ya no están disponibles.}}",
     "remove": "{count, plural, one {Quitar platillo} other {Quitar # platillos}}",
     "cancel": "Volver"
   }

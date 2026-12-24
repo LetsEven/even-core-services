@@ -109,6 +109,7 @@ class CartService {
       restaurant_id: this.restaurantId,
       branch_number: this.branchNumber,
       special_instructions: specialInstructions || null,
+      service: "pick-n-go",
     };
 
     // Si se proporciona un precio específico, incluirlo en el request

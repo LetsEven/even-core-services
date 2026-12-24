@@ -75,6 +75,7 @@ async function streamFromAgent(
         message,
         session_id: sessionId,
         user_context: userContext,
+        product: "room-service",
       }),
     },
   );

@@ -85,7 +85,7 @@ class RestaurantService {
     branchNumber: number,
   ): Promise<RestaurantWithMenu> {
     const result = await this.request<RestaurantWithMenu>(
-      `/restaurants/${restaurantId}/${branchNumber}/complete`,
+      `/restaurants/${restaurantId}/${branchNumber}/complete?service=pick-n-go`,
     );
 
     if (!result.success || !result.data) {

@@ -80,7 +80,7 @@
     "errorUnknown": "Error desconocido",
     "orderSubmitError": "Error al enviar la orden: {message}. Por favor intenta nuevamente.",
     "removeItem": "Quitar",
-    "unavailableBadge": "Fuera de horario"
+    "unavailableBadge": "No disponible"
   },
   "DishPage": {
     "purchaseLimitReached": "Es lo máximo que puedes pedir de este platillo",

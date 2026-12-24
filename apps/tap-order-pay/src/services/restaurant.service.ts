@@ -123,7 +123,7 @@ class RestaurantService {
   ): Promise<RestaurantWithMenu> {
     try {
       const response = await fetch(
-        `${API_URL}/restaurants/${restaurantId}/${branchNumber}/complete`,
+        `${API_URL}/restaurants/${restaurantId}/${branchNumber}/complete?service=tap-order-pay`,
       );
 
       if (!response.ok) {

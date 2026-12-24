@@ -220,7 +220,7 @@ export default function DishDetailPage() {
       try {
         const branchParams =
           restaurantId && selectedBranchNumber
-            ? `?restaurantId=${restaurantId}&branchNumber=${selectedBranchNumber}`
+            ? `?restaurantId=${restaurantId}&branchNumber=${selectedBranchNumber}&service=pick-n-go`
             : "";
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/menu/items/${dishId}${branchParams}`,

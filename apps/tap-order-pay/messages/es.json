@@ -360,7 +360,7 @@
     "freePrice": "Gratis",
     "promoOnlyWarning": "Agrega otro producto para continuar",
     "removeItem": "Quitar",
-    "unavailableBadge": "Fuera de horario"
+    "unavailableBadge": "No disponible"
   },
   "TipPicker": {
     "tipLabel": "Propina",

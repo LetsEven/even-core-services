@@ -209,6 +209,7 @@ class CartApiService {
         extra_price: extraPrice,
         price: price,
         special_instructions: specialInstructions || null,
+        service: "flex-bill",
         restaurant_id: this.restaurantId,
         branch_number: this.branchNumber,
         // Descuento de producto de main-portal — el backend valida

@@ -38,9 +38,8 @@ import {
   clearStoredPaymentIntent,
 } from "@/utils/paymentIdempotency";
 
-// Google Pay deshabilitado temporalmente por problemas reportados (13-nov) —
-// cambiar a false para reactivarlo.
-const GOOGLE_PAY_DISABLED = true;
+// true apaga Google Pay (estuvo apagado desde el 13-nov por problemas reportados).
+const GOOGLE_PAY_DISABLED = false;
 // Apple Pay deshabilitado temporalmente — cambiar a false para reactivarlo.
 const APPLE_PAY_DISABLED = false;
 

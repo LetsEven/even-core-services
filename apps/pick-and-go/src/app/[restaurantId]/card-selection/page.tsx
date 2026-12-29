@@ -38,9 +38,8 @@ import {
   clearStoredPaymentIntent,
 } from "@/utils/paymentIdempotency";
 
-// Google Pay deshabilitado temporalmente por problemas reportados (13-nov) —
-// cambiar a false para reactivarlo.
-const GOOGLE_PAY_DISABLED = true;
+// Google Pay: solo Dataframe (15) mientras se prueba; apagado desde el 13-nov por problemas reportados.
+const GOOGLE_PAY_TEST_RESTAURANT_ID = "15";
 // Apple Pay deshabilitado temporalmente — cambiar a false para reactivarlo.
 const APPLE_PAY_DISABLED = false;
 
@@ -396,7 +395,7 @@ export default function CardSelectionPage() {
       },
     }),
     apple: { disabled: APPLE_PAY_DISABLED, label: restaurant?.name || "Even" },
-    google: { disabled: GOOGLE_PAY_DISABLED },
+    google: { disabled: restaurantId !== GOOGLE_PAY_TEST_RESTAURANT_ID },
     onApplePaySuccess: showWalletAnimation,
     onGooglePaySuccess: ({ token }) => {
       setGooglePayToken(token);

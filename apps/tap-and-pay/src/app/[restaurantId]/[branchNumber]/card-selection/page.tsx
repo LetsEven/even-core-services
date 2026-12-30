@@ -337,8 +337,6 @@ export default function CardSelectionPage() {
       },
     }),
     apple: { detection: "once", label: "Even" },
-    // Google Pay deshabilitado temporalmente por problemas reportados (13-nov).
-    google: { paymentId: "activity_id", disabled: true },
     onOrderRejected: (_provider, rejection) => avisarSiCuentaCambio(rejection),
     onOrderCreated: () => walletHold.markHeld(),
     onApplePaySuccess: ({ paymentId }) => {

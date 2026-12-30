@@ -116,11 +116,6 @@ export interface UseWalletPaymentsOptions {
   google?: {
     /** Google Pay apagado por la app. */
     disabled?: boolean;
-    /**
-     * Id de pago que se entrega a `onGooglePaySuccess`: `"activity_id"` usa
-     * `event.detail.activity_id` y cae a la orden; `"order_id"` (por defecto) siempre la orden.
-     */
-    paymentId?: "activity_id" | "order_id";
   };
 }
 
@@ -494,12 +489,8 @@ export function useWalletPayments(options: UseWalletPaymentsOptions) {
         };
 
         googlePaySDK.on("success", (event) =>
-          handleGooglePaySuccess(
-            o.google?.paymentId === "activity_id"
-              ? event?.detail?.activity_id || googleOrderId
-              : googleOrderId,
-            event?.detail?.token || null,
-          ),
+          // Siempre la orden: el backend verifica el cobro con ella, no con `activity_id`.
+          handleGooglePaySuccess(googleOrderId, event?.detail?.token || null),
         );
 
         // El SDK abre cualquier redirect_url de process-payment en un overlay

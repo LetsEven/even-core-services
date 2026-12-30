@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, ChevronDown, Minus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { TipPicker } from "@even/ui/diner";
-import { InfoButton } from "@/app/components/PayTipViews";
-import { avatarColor } from "@/app/utils/avatarColor";
+import TipPicker, { type TipPickerProps } from "./TipPicker";
+import { InfoButton } from "./PayTipViews";
+import { avatarColor } from "./avatarColor";
 
 // "Elige lo tuyo": platillos con varias piezas se abren para pagar solo algunas.
 
@@ -21,17 +21,25 @@ export type SelectableDish = {
   images?: string[];
   payment_status?: string;
   cartOrder?: { paidBy: string | null };
+  /** Texto antes de la cantidad, p. ej. quién lo pidió. */
+  note?: string;
+  /** Si la app ya sabe que no cabe en lo que falta; sin valor se calcula aquí. */
+  blocked?: boolean;
 };
 
 // id → índices de las piezas elegidas
 export type PieceSelection = Record<string, number[]>;
 
-type Props = React.ComponentProps<typeof TipPicker> & {
+type Props = TipPickerProps & {
   tableNumber?: string | null;
   dishes: SelectableDish[];
   selection: PieceSelection;
   onSelectionChange: (selection: PieceSelection) => void;
   showImages: boolean;
+  /** false: cada platillo se paga completo, sin elegir piezas. */
+  allowPieces?: boolean;
+  /** Control junto al título, p. ej. el filtro por comensal. */
+  headerSlot?: ReactNode;
   remaining: number;
   baseAmount: number;
   tipAmount: number;
@@ -82,6 +90,8 @@ export default function SelectItemsView(props: Props) {
     selection,
     onSelectionChange,
     showImages,
+    allowPieces = true,
+    headerSlot,
     remaining,
     baseAmount,
     tipAmount,
@@ -121,9 +131,12 @@ export default function SelectItemsView(props: Props) {
             {t("chooseYoursTitle")}
           </h1>
         </div>
-        <span className="text-xs text-sage leading-8 whitespace-nowrap">
-          {t("pendingLegend", { amount: money(remaining) })}
-        </span>
+        <div className="flex flex-col items-end">
+          {headerSlot}
+          <span className="text-xs text-sage leading-8 whitespace-nowrap">
+            {t("pendingLegend", { amount: money(remaining) })}
+          </span>
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 bg-white rounded-t-[28px] mx-4 md:mx-6 lg:mx-8 pt-2.5 flex flex-col">
@@ -131,14 +144,14 @@ export default function SelectItemsView(props: Props) {
           {open.map((d) => {
             const piezas = selection[d.id] || [];
             const n = piezas.length;
-            const multi = d.quantity > 1;
+            const multi = allowPieces && d.quantity > 1;
             const full = n === d.quantity;
             const partial = n > 0 && !full;
             const on = n > 0;
             const abierto = multi && !!expanded[d.id];
             const todas = Array.from({ length: d.quantity }, (_, i) => i);
             // Sin nada elegido, si ni una pieza cabe se bloquea
-            const bloqueado = !on && noCabe(d);
+            const bloqueado = !on && (d.blocked ?? noCabe(d));
             const setAll = (v: boolean) => setPieces(d.id, v ? todas : []);
             const foto = fotoDe(d, showImages);
 
@@ -175,6 +188,7 @@ export default function SelectItemsView(props: Props) {
                           partial ? "text-grass-ink" : "text-ink-soft"
                         }`}
                       >
+                        {d.note && <span className="truncate">{d.note} ·</span>}
                         {bloqueado
                           ? t("itemExceedsRemainingBadge")
                           : multi

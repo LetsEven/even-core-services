@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Minus, Plus } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
   RING_CIRCUMFERENCE,
@@ -10,6 +10,7 @@ import {
   useSplitRing,
   type RingSegment,
 } from "./useEqualSplit";
+import { AsteriskSpinner } from "../components/asterisk-spinner";
 import TipPicker from "./TipPicker";
 
 type Props = {
@@ -64,6 +65,14 @@ function SplitRing({ people }: { people: number }) {
   );
 }
 
+// Más chico entre más dígitos, para que no se salga del círculo
+function amountSize(amount: number) {
+  const length = amount.toFixed(2).length;
+  if (length <= 5) return "text-5xl md:text-6xl";
+  if (length === 6) return "text-4xl md:text-5xl";
+  return "text-3xl md:text-4xl";
+}
+
 export default function EqualSplitView({
   tableNumber,
   remaining,
@@ -108,7 +117,7 @@ export default function EqualSplitView({
               {t("yourShareTitle")}
             </span>
             <span
-              className="text-white text-5xl md:text-6xl font-bold leading-tight"
+              className={`text-white font-bold leading-tight ${amountSize(share)}`}
               style={display}
             >
               ${share.toFixed(2)}
@@ -191,14 +200,14 @@ export default function EqualSplitView({
             type="button"
             onClick={onContinue}
             disabled={disabled || loading}
-            className={`h-14 flex-1 max-w-48 rounded-full bg-even-grass text-even-evergreen text-lg flex items-center justify-center transition-all ${
+            className={`h-12 flex-1 rounded-full bg-even-grass text-even-evergreen text-[15px] font-medium flex items-center justify-center transition-all ${
               disabled
                 ? "opacity-50 cursor-not-allowed"
                 : "active:scale-95 cursor-pointer shadow-[0_0_0_4px_rgba(130,230,87,0.25)]"
             }`}
           >
             {loading ? (
-              <Loader2 className="size-5 animate-spin" />
+              <AsteriskSpinner className="size-5" />
             ) : (
               t("continueCta")
             )}

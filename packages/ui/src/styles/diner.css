@@ -181,3 +181,15 @@
   width: 100% !important;
   height: 48px !important;
 }
+
+/* Piezas de un platillo al abrirse en SelectItemsView */
+@keyframes unit-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -8,21 +8,23 @@ import { useRestaurant } from "@/app/context/RestaurantContext";
 import { useCartOrders } from "@/app/hooks/useCartOrders";
 import { platillosConPedidos } from "@/app/utils/cartOrderDishes";
 import MenuHeader from "@/app/components/headers/MenuHeader";
-import EqualSplitView from "@/app/components/EqualSplitView";
 import {
   ChooseAmountTipView,
+  EqualSplitView,
   FullBillTipView,
-} from "@/app/components/PayTipViews";
-import { X } from "lucide-react";
-import SelectItemsView, {
+  SelectItemsView,
   type PieceSelection,
-} from "@/app/components/SelectItemsView";
+} from "@even/ui/diner";
+import { X } from "lucide-react";
 import { encodeSelection } from "@/app/utils/itemSelection";
 import { orderService } from "@/app/services/order.service";
 import { calculateCommissions } from "@/app/utils/commissionCalculator";
 import { equalShare } from "@even/payments";
 import { useModalBackClose } from "@/app/hooks/useModalBackClose";
 import { useTranslations } from "next-intl";
+
+// Lo mínimo que puede quedar pendiente al elegir monto (igual que el backend)
+const MIN_REMAINING = 10;
 
 export default function TipSelectionPage() {
   const t = useTranslations("TipSelectionPage");
@@ -421,7 +423,6 @@ export default function TipSelectionPage() {
         <FullBillTipView
           {...tipPickerProps}
           tableNumber={tableNumber}
-          tableTotal={tableTotalPrice}
           paidAmount={paidAmount}
           remaining={unpaidAmount}
           tipAmount={tipAmount}
@@ -439,6 +440,7 @@ export default function TipSelectionPage() {
           amount={customPaymentAmount}
           onAmountChange={handleAmountChange}
           amountOverMax={amountOverMax}
+          minRemaining={MIN_REMAINING}
           baseAmount={baseAmount}
           tipAmount={tipAmount}
           total={paymentAmount}

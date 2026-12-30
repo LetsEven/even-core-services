@@ -17,6 +17,9 @@ export {
   toUnavailableModalItems,
   type UnavailableModalItem,
 } from "./UnavailableItemsModal";
+export { ChooseAmountTipView, FullBillTipView, InfoButton } from "./PayTipViews";
+export { default as SelectItemsView, type PieceSelection, type SelectableDish } from "./SelectItemsView";
+export { avatarColor } from "./avatarColor";
 export { default as PepperIcon } from "./PepperIcon";
 export { PepperProvider, usePepper, type PepperMessage } from "./PepperContext";
 export {

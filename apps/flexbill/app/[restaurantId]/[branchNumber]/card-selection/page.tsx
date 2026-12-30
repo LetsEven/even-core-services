@@ -50,8 +50,8 @@ import { getCardTypeIcon } from "@/app/utils/cardIcons";
 import { usePaymentProvider } from "@/app/hooks/usePaymentProvider";
 import { useMsiConfig } from "@/app/hooks/useMsiConfig";
 
-// Google Pay deshabilitado temporalmente — cambiar a false para reactivarlo.
-const GOOGLE_PAY_DISABLED = true;
+// Cambiar a true para apagar Google Pay en todos los restaurantes.
+const GOOGLE_PAY_DISABLED = false;
 
 // Forma de `payment` / `order` en la respuesta de /payments que usa esta página.
 interface PaymentBody {
@@ -773,6 +773,8 @@ export default function CardSelectionPage() {
     onOrderRejected: (_provider, rejection) => avisarSiCuentaCambio(rejection),
     onOrderCreated: (provider, orderId) => {
       walletHold.markHeld();
+      // Con Google Pay disponible, la orden de Apple no se puede pagar y pisaría el marcador.
+      if (provider === "apple" && !googlePayUnavailable) return;
       savePendingWalletPayment(
         orderId,
         provider === "apple" ? "apple_pay" : "google_pay",
@@ -780,7 +782,6 @@ export default function CardSelectionPage() {
         paymentType,
       );
     },
-    // Google Pay está apagado en FlexBill.
     google: { disabled: GOOGLE_PAY_DISABLED },
     onApplePaySuccess: async ({ orderId }) => {
       walletHold.markPaid();

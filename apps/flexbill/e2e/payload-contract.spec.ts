@@ -119,20 +119,22 @@ test("las órdenes de Apple y Google Pay no mandan `service` ni precio inflado",
   await mockFlexBillApi(page);
   await page.goto(URL_WITH_TIP);
   await expect(page.getByText("**** 4242")).toBeVisible();
-  await expect.poll(() => walletBodies.apple.length > 0).toBe(true);
+  await expect.poll(() => walletBodies.apple.length > 0 && walletBodies.google.length > 0).toBe(true);
   await page.waitForTimeout(1500);
   // Hoy FB NO manda `service` ni precio inflado: un solo renglón "Consumo" con la base real.
-  const { id_table_order, ...rest } = walletBodies.apple[0];
-  expect([null, TABLE_ORDER_ID]).toContain(id_table_order); // null si la mesa aún no cargó (carrera actual)
-  expect(rest).toEqual({
-    amount: 396,
-    currency: "MXN",
-    restaurantId: "4",
-    baseAmount: 360,
-    tipAmount: 36,
-    items: [{ name: "Consumo", price: 360, quantity: 1, extraPrice: 0 }],
-    payment_type: "full-bill",
-  });
+  for (const body of [walletBodies.apple[0], walletBodies.google[0]]) {
+    const { id_table_order, ...rest } = body;
+    expect([null, TABLE_ORDER_ID]).toContain(id_table_order); // null si la mesa aún no cargó (carrera actual)
+    expect(rest).toEqual({
+      amount: 396,
+      currency: "MXN",
+      restaurantId: "4",
+      baseAmount: 360,
+      tipAmount: 36,
+      items: [{ name: "Consumo", price: 360, quantity: 1, extraPrice: 0 }],
+      payment_type: "full-bill",
+    });
+  }
 });
 
 test.describe("máquina de estados de la tarjeta guardada", () => {

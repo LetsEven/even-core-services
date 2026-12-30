@@ -267,7 +267,6 @@ export default function CardSelectionPage() {
       },
     }),
     apple: { label: "Even" },
-    google: { paymentId: "activity_id" },
     onApplePaySuccess: showWalletAnimation,
     onGooglePaySuccess: showWalletAnimation,
     onGooglePayPaymentError: () => {

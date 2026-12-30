@@ -230,7 +230,7 @@ describe("useWalletPayments: eventos del SDK", () => {
     expect(opts.onGooglePayPaymentError).toHaveBeenCalledWith("boom");
   });
 
-  it("success de Google Pay: id según la opción, token, y solo una vez", async () => {
+  it("success de Google Pay: siempre el id de la orden (no activity_id), token, y solo una vez", async () => {
     const byOrder = setup();
     const a = renderHook(() => useWalletPayments(byOrder.opts));
     await waitFor(() => expect(google.render).toHaveBeenCalled());
@@ -239,16 +239,6 @@ describe("useWalletPayments: eventos del SDK", () => {
     expect(byOrder.opts.onGooglePaySuccess).toHaveBeenCalledTimes(1);
     expect(byOrder.opts.onGooglePaySuccess).toHaveBeenCalledWith({ orderId: "gp_1", paymentId: "gp_1", token: "tok" });
     expect(a.result.current.isGooglePayProcessing).toBe(true);
-    a.unmount();
-
-    sessionStorage.clear();
-    google = fakeSdk();
-    (w.Pay as { GooglePay: unknown }).GooglePay = google;
-    const byActivity = setup({ google: { paymentId: "activity_id" } });
-    renderHook(() => useWalletPayments(byActivity.opts));
-    await waitFor(() => expect(google.render).toHaveBeenCalled());
-    act(() => void google.handlers.success({ detail: { activity_id: "act" } }));
-    expect(byActivity.opts.onGooglePaySuccess).toHaveBeenCalledWith({ orderId: "gp_1", paymentId: "act", token: null });
   });
 
   it("3DS: el overlay se revisa por polling y, si ya está pagada, confirma sin token", async () => {

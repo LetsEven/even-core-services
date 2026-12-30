@@ -153,7 +153,7 @@ test("MSI: /payments manda el monto SIN financiamiento; el total financiado va a
   expect(record?.body.tip_amount).toBe(36);
 });
 
-test("la orden de Apple Pay no manda `service` ni precio inflado (Google Pay apagado)", async ({ page }) => {
+test("las órdenes de Apple y Google Pay no mandan `service` ni precio inflado", async ({ page }) => {
   const walletBodies: Record<string, Array<Record<string, unknown>>> = { apple: [], google: [] };
   page.on("request", (r) => {
     const m = r.url().match(/\/payments\/(apple|google)-pay\/order$/);
@@ -162,9 +162,7 @@ test("la orden de Apple Pay no manda `service` ni precio inflado (Google Pay apa
   await mockTapAndPayApi(page);
   await page.goto(URL_WITH_TIP);
   await expect(page.getByText("**** 4242")).toBeVisible();
-  await expect.poll(() => walletBodies.apple.length > 0).toBe(true);
-  // Google Pay está deshabilitado temporalmente en Tap & Pay: no se pide su orden.
-  expect(walletBodies.google).toHaveLength(0);
+  await expect.poll(() => walletBodies.apple.length > 0 && walletBodies.google.length > 0).toBe(true);
 
   // Hoy TP NO manda `service` en las órdenes de wallet; base y propina reales, sin items.
   for (const body of [...walletBodies.apple, ...walletBodies.google]) {

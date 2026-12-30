@@ -167,8 +167,6 @@ export default function RetailCheckoutPage() {
       },
     }),
     apple: { detection: "once", label: "Even" },
-    // Mismo estado que Tap & Pay: Google Pay apagado por los problemas del 13-nov.
-    google: { paymentId: "activity_id", disabled: true },
     onOrderRejected: (_provider, rejection) => void avisarSiOrdenBloqueada(rejection),
     onOrderCreated: () => walletHold.markHeld(),
     onApplePaySuccess: () => {

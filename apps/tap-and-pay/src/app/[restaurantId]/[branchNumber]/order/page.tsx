@@ -34,7 +34,7 @@ import { canOrder, cuentaAbierta } from "@/app/hooks/useOrderingAccess";
 import AccountSheet, { useAccountSheet } from "@/app/components/AccountSheet";
 import { BillSkeleton } from "@/app/components/UI/Skeletons";
 import { cartOrderService } from "@/app/services/cartOrder.service";
-import { avatarColor } from "@/app/utils/avatarColor";
+import { avatarColor } from "@even/ui/diner";
 
 const QtyBadge = ({ qty, className = "" }: { qty: number; className?: string }) => (
   <span

@@ -189,7 +189,7 @@ test.describe("propina de FlexBill: no se redondea antes de calcular (igual que 
       `/${RESTAURANT_ID}/${BRANCH_NUMBER}/tip-selection?${TABLE_QUERY}&type=choose-amount&amount=20.9`,
     );
     await page.getByRole("button", { name: "15%", exact: true }).click();
-    await page.getByRole("button", { name: "Pagar", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     // El objetivo de propina es crudo (3.135) y FlexBill lo resuelve a centavos en resolveTipAmountForTargetDisplay
     // (3.135 -> 3.13): amount 24.03 (antes, con el objetivo a centavos, 3.14 y 24.04).
     await expect(page).toHaveURL(/card-selection\?type=choose-amount&amount=24\.03&baseAmount=20\.9&tipAmount=3\.13&/);

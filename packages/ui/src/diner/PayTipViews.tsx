@@ -2,13 +2,10 @@
 
 import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { TipPicker } from "@even/ui/diner";
+import TipPicker, { type TipPickerProps } from "./TipPicker";
 
-// Pantallas de propina de "Cuenta completa" (R3a) y "Elegir monto" (M3).
+// Pantallas de propina de "Cuenta completa" (R3a) y "Elegir monto" (M3), comunes a Tap & Pay y FlexBill.
 // Montos, propina, mínimo y navegación vienen de tip-selection.
-
-// Lo mínimo que puede quedar pendiente al elegir monto (igual que el backend)
-const MIN_REMAINING = 10;
 
 // The slider moves in 10-cent steps and can't land exactly on the total:
 // the last step snaps to it
@@ -18,16 +15,6 @@ function snapSliderCents(cents: number, maxCents: number) {
 const SLIDER_STEP_CENTS = 10;
 const display = { fontFamily: "var(--font-jakarta), system-ui, sans-serif" };
 const money = (n: number) => `$${n.toFixed(2)}`;
-
-type TipProps = {
-  tipPercentage: number;
-  showCustomTip: boolean;
-  customTip: string;
-  onTipPercentage: (percentage: number) => void;
-  onCustomTipOpen: () => void;
-  onCustomTipClose: () => void;
-  onCustomTipChange: (value: string) => void;
-};
 
 function Hoja({ children }: { children: React.ReactNode }) {
   return (
@@ -81,9 +68,8 @@ export function InfoButton({ onClick }: { onClick: () => void }) {
 
 // ---------------------------------------------------------------- R3a
 
-type FullBillProps = TipProps & {
+type FullBillProps = TipPickerProps & {
   tableNumber?: string | null;
-  tableTotal: number;
   paidAmount: number;
   remaining: number;
   tipAmount: number;
@@ -182,7 +168,7 @@ export function FullBillTipView(props: FullBillProps) {
 
 // ---------------------------------------------------------------- M3
 
-type ChooseAmountProps = TipProps & {
+type ChooseAmountProps = TipPickerProps & {
   tableNumber?: string | null;
   tableTotal: number;
   paidAmount: number;
@@ -190,6 +176,8 @@ type ChooseAmountProps = TipProps & {
   amount: string;
   onAmountChange: (value: string) => void;
   amountOverMax: boolean;
+  /** Lo mínimo que puede quedar pendiente si no se paga todo; sin valor no hay mínimo. */
+  minRemaining?: number;
   baseAmount: number;
   tipAmount: number;
   total: number;
@@ -208,6 +196,7 @@ export function ChooseAmountTipView(props: ChooseAmountProps) {
     amount,
     onAmountChange,
     amountOverMax,
+    minRemaining = 0,
     baseAmount,
     tipAmount,
     total,
@@ -221,7 +210,7 @@ export function ChooseAmountTipView(props: ChooseAmountProps) {
   // Se paga todo o queda lo suficiente para otro pago
   const remainingAfter = remaining - baseAmount;
   const leavesTooLittle =
-    !vacio && remainingAfter > 0.005 && remainingAfter < MIN_REMAINING - 0.005;
+    !vacio && remainingAfter > 0.005 && remainingAfter < minRemaining - 0.005;
   const deshabilitado = vacio || isUnderMinimum || leavesTooLittle;
 
   // Proporciones de la barra: lo pagado, lo restante y cuánto de lo restante cubre tu monto

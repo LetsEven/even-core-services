@@ -1,7 +1,7 @@
 "use client";
 
 import { useTable } from "@/app/context/TableContext";
-import { avatarColor } from "@/app/utils/avatarColor";
+import { avatarColor } from "@even/ui/diner";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft, X } from "lucide-react";

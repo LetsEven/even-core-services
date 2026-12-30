@@ -7,8 +7,16 @@ import { useTable } from "@/app/context/TableContext";
 import { useTableNavigation } from "@/app/hooks/useTableNavigation";
 import { getRestaurantData } from "@/app/utils/restaurantData";
 import MenuHeaderBack from "@/app/components/headers/MenuHeaderBack";
-import { EqualSplitView, TipPicker } from "@even/ui/diner";
-import { CircleAlert, X } from "lucide-react";
+import { useModalBackClose } from "@even/ui";
+import {
+  ChooseAmountTipView,
+  EqualSplitView,
+  FullBillTipView,
+  SelectItemsView,
+  type PieceSelection,
+  type SelectableDish,
+} from "@even/ui/diner";
+import { ChevronDown, X } from "lucide-react";
 import {
   calculateFlexBillItemCommission,
   calculateFlexBillProportionalCommission,
@@ -57,8 +65,11 @@ export default function TipSelectionPage() {
   const [tipPercentage, setTipPercentage] = useState(DEFAULT_TIP_PERCENTAGE);
   const [customTip, setCustomTip] = useState("");
   const [customPaymentAmount, setCustomPaymentAmount] = useState("");
+  // Elegir monto: se topó en el máximo (lo restante)
+  const [amountOverMax, setAmountOverMax] = useState(false);
   const [selectedItems, setSelectedItems] = useState<string[]>([]);
   const [showTotalModal, setShowTotalModal] = useState(false);
+  useModalBackClose(showTotalModal, () => setShowTotalModal(false));
   const [isLoading, setIsLoading] = useState(true);
   const [isNavigating, setIsNavigating] = useState(false);
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>("all");
@@ -144,12 +155,6 @@ export default function TipSelectionPage() {
     unpaidDishes.map((dish) => dish.guest_name).filter(Boolean),
   );
   const unpaidUsers = Array.from(unpaidUsersSet);
-
-  // Filtrar platillos según el usuario seleccionado
-  const filteredUnpaidDishes =
-    selectedUserFilter === "all"
-      ? unpaidDishes
-      : unpaidDishes.filter((dish) => dish.guest_name === selectedUserFilter);
 
   // En la selección se ven todos; los pagados quedan marcados y sin poder elegirse
   const filteredDishes =
@@ -432,12 +437,50 @@ export default function TipSelectionPage() {
     setTipPercentage(0);
   };
 
-  const toggleItemSelection = (itemId: string) => {
-    setSelectedItems((prev) =>
-      prev.includes(itemId)
-        ? prev.filter((id) => id !== itemId)
-        : [...prev, itemId],
-    );
+  // Lo que se puede pagar ahora, en los números que ve el comensal
+  const displayAvailable =
+    Math.round(sinApartado(displayUnpaidAmount) * 100) / 100;
+
+  // Elegir monto: solo números con 2 decimales; si pasa de lo restante se topa
+  const handleAmountChange = (value: string) => {
+    const [entero, ...resto] = value.replace(/[^0-9.]/g, "").split(".");
+    const limpio = resto.length
+      ? `${entero}.${resto.join("").slice(0, 2)}`
+      : entero;
+    const overMax = (parseFloat(limpio) || 0) - displayAvailable > 0.005;
+    setCustomPaymentAmount(overMax ? displayAvailable.toFixed(2) : limpio);
+    setAmountOverMax(overMax);
+  };
+
+  // FlexBill cobra platillos completos: elegir uno es elegir todas sus piezas
+  const selectableDishes: SelectableDish[] = filteredDishes.map((dish) => {
+    const quantity = dish.quantity || 1;
+    return {
+      id: dish.dish_order_id,
+      item: dish.item,
+      quantity,
+      price: (dish.total_display_price ?? dish.total_price ?? 0) / quantity,
+      extra_price: 0,
+      images: dish.images,
+      payment_status: dish.payment_status,
+      note: dish.guest_name,
+      blocked: baseAmount + (dish.total_price || 0) > maxAllowedAmount + 0.01,
+    };
+  });
+  const selection: PieceSelection = Object.fromEntries(
+    selectedItems.map((id) => {
+      const dish = dishOrders.find((d) => d.dish_order_id === id);
+      return [id, Array.from({ length: dish?.quantity || 1 }, (_, i) => i)];
+    }),
+  );
+  const handleSelectionChange = (next: PieceSelection) =>
+    setSelectedItems(Object.keys(next).filter((id) => next[id].length > 0));
+
+  const tipPickerProps = {
+    tipPercentage,
+    customTip,
+    onTipPercentage: handleTipPercentage,
+    onCustomTipChange: handleCustomTipChange,
   };
 
   const handleContinueToCardSelection = () => {
@@ -456,43 +499,6 @@ export default function TipSelectionPage() {
     navigateWithTable(`/card-selection?${queryParams.toString()}`);
   };
 
-  const getPaymentDetails = () => {
-    switch (paymentType) {
-      case "full-bill":
-        return {
-          description: "Cuenta completa de la mesa",
-          items: `${unpaidDishes.length} platillos pendientes`,
-        };
-      case "user-items":
-        return {
-          description: `Platillos de ${userName}`,
-          items: `${currentUserUnpaidDishes.length} platillo${currentUserUnpaidDishes.length !== 1 ? "s" : ""}`,
-        };
-      case "equal-shares":
-        return {
-          description: "Tu parte de la división",
-          items: `Entre ${equalPeopleCount} personas`,
-        };
-      case "choose-amount":
-        return {
-          description: "Monto personalizado",
-          items: "Cantidad específica",
-        };
-      case "select-items":
-        return {
-          description: "Artículos seleccionados",
-          items: `${selectedItems.length} de ${filteredUnpaidDishes.length} ${selectedUserFilter !== "all" ? `de ${selectedUserFilter}` : "disponibles"}`,
-        };
-      default:
-        return {
-          description: "Pago",
-          items: "",
-        };
-    }
-  };
-
-  const paymentDetails = getPaymentDetails();
-
   // Mostrar error de validación si existe
   if (validationError) {
     return <ValidationError errorType={validationError as any} />;
@@ -501,31 +507,22 @@ export default function TipSelectionPage() {
   if (isLoading) {
     return (
       <div className="min-h-dvh brand-evergreen flex flex-col">
-        <div
-          className="fixed top-0 left-0 right-0 z-50"
-          style={{ zIndex: 999 }}
-        >
+        <div className="relative z-50 shrink-0">
           <MenuHeaderBack
             restaurant={restaurantData}
             tableNumber={state.tableNumber}
           />
         </div>
-        <div className="h-20"></div>
+
+        <div className="px-6 md:px-10 pt-2 flex flex-col gap-3 animate-pulse">
+          <div className="h-4 w-16 rounded-full bg-white/20" />
+          <div className="h-7 w-48 rounded-full bg-white/20" />
+          <div className="h-16 w-56 rounded-2xl bg-white/20 mt-24" />
+        </div>
 
         <div className="w-full flex-1 flex flex-col justify-end">
           <div className="fixed bottom-0 left-0 right-0 z-50 flex justify-center">
             <div className="flex flex-col relative px-4 md:px-6 lg:px-8 w-full">
-              <div className="left-4 right-4 bg-even-evergreen rounded-t-4xl translate-y-7 z-0">
-                <div className="py-6 md:py-8 lg:py-10 px-8 md:px-10 lg:px-12 flex flex-col justify-center">
-                  <h1 className="text-white/60 text-xl md:text-2xl lg:text-3xl font-medium">
-                    {tc("tableLabel", { table: state.tableNumber })}
-                  </h1>
-                  <h1 className="font-medium text-white text-3xl md:text-4xl lg:text-5xl leading-7 md:leading-9 lg:leading-tight mt-2 md:mt-3 mb-6 md:mb-8">
-                    {t("title")}
-                  </h1>
-                </div>
-              </div>
-
               <div className="bg-white rounded-t-4xl relative z-10 flex flex-col pt-5 md:pt-6 lg:pt-8 pb-4 md:pb-5">
                 <div className="space-y-3 md:space-y-4 lg:space-y-5 px-8 md:px-10 lg:px-12 animate-pulse">
                   {/* Skeleton del resumen */}
@@ -576,40 +573,25 @@ export default function TipSelectionPage() {
 
   return (
     <div
-      className={`min-h-dvh brand-evergreen flex flex-col ${
-        paymentType === "select-items"
-          ? " overflow-y-auto overflow-x-hidden"
-          : ""
+      className={`brand-evergreen flex flex-col ${
+        paymentType === "select-items" ? "h-dvh overflow-hidden" : "min-h-dvh"
       }`}
     >
-      {/* Fixed Header - solo cuando NO es select-items */}
-      {paymentType !== "select-items" && (
-        <>
-          <div
-            className="fixed top-0 left-0 right-0 z-50"
-            style={{ zIndex: 999 }}
-          >
-            <MenuHeaderBack
-              restaurant={restaurantData}
-              tableNumber={state.tableNumber}
-            />
-          </div>
-          {/* Spacer for fixed header */}
-          <div className="h-20"></div>
-        </>
-      )}
+      <div className="relative z-50 shrink-0">
+        <MenuHeaderBack
+          restaurant={restaurantData}
+          tableNumber={state.tableNumber}
+        />
+      </div>
 
       {paymentType === "equal-shares" ? (
         <EqualSplitView
+          {...tipPickerProps}
           tableNumber={state.tableNumber}
           remaining={displayTableTotalPrice}
           share={displaySubtotal}
           people={equalPeopleCount}
           onPeopleChange={(n) => setEqualPeople(String(n))}
-          tipPercentage={tipPercentage}
-          customTip={customTip}
-          onTipPercentage={handleTipPercentage}
-          onCustomTipChange={handleCustomTipChange}
           tipAmount={displayPropina}
           total={paymentAmount}
           isUnderMinimum={isUnderMinimum}
@@ -617,586 +599,74 @@ export default function TipSelectionPage() {
           loading={isNavigating}
           onContinue={handleContinueToCardSelection}
         />
+      ) : paymentType === "choose-amount" ? (
+        <ChooseAmountTipView
+          {...tipPickerProps}
+          tableNumber={state.tableNumber}
+          tableTotal={displayTableTotalPrice}
+          paidAmount={displayPaidAmount}
+          remaining={displayAvailable}
+          amount={customPaymentAmount}
+          onAmountChange={handleAmountChange}
+          amountOverMax={amountOverMax}
+          baseAmount={parseFloat(customPaymentAmount) || 0}
+          tipAmount={displayPropina}
+          total={paymentAmount}
+          isUnderMinimum={isUnderMinimum}
+          onShowBreakdown={() => setShowTotalModal(true)}
+          onContinue={handleContinueToCardSelection}
+        />
+      ) : paymentType === "select-items" ? (
+        <SelectItemsView
+          {...tipPickerProps}
+          tableNumber={state.tableNumber}
+          dishes={selectableDishes}
+          selection={selection}
+          onSelectionChange={handleSelectionChange}
+          showImages={showImages}
+          allowPieces={false}
+          headerSlot={
+            unpaidUsers.length > 1 && (
+              <button
+                ref={buttonRef}
+                type="button"
+                aria-expanded={showUserSelector}
+                onClick={() => setShowUserSelector(!showUserSelector)}
+                className="h-9 max-w-40 px-4 rounded-full bg-white/20 text-white text-sm font-medium flex items-center gap-2 cursor-pointer"
+              >
+                <span className="truncate">
+                  {selectedUserFilter === "all"
+                    ? t("allUsersFilter")
+                    : selectedUserFilter}
+                </span>
+                <ChevronDown
+                  aria-hidden
+                  className={`size-4 shrink-0 transition-transform ${showUserSelector ? "rotate-180" : ""}`}
+                />
+              </button>
+            )
+          }
+          remaining={displayAvailable}
+          baseAmount={displaySelectedItemsAmount}
+          tipAmount={displayPropina}
+          total={paymentAmount}
+          isUnderMinimum={isUnderMinimum}
+          exceedsRemaining={selectItemsExceedsRemaining}
+          heldAmount={montoApartado}
+          onShowBreakdown={() => setShowTotalModal(true)}
+          onContinue={handleContinueToCardSelection}
+        />
       ) : (
-        <div
-          className={`w-full flex-1 flex flex-col ${
-            paymentType === "select-items" ? "justify-between" : "justify-end"
-          }`}
-        >
-          {/* Header que hace scroll - solo cuando es select-items */}
-          {paymentType === "select-items" && (
-            <div className="relative z-50 shrink-0">
-              <MenuHeaderBack
-                restaurant={restaurantData}
-                tableNumber={state.tableNumber}
-              />
-            </div>
-          )}
-          <div
-            className={`${
-              paymentType === "select-items"
-                ? "flex flex-col relative px-4 md:px-6 lg:px-8"
-                : "fixed bottom-0 left-0 right-0 z-50 flex justify-center"
-            }`}
-          >
-            <div
-              className={`flex flex-col relative ${paymentType !== "select-items" ? "px-4 md:px-6 lg:px-8 w-full" : ""}`}
-            >
-              <div
-                className="left-4 right-4 bg-even-evergreen rounded-t-4xl translate-y-7"
-                style={{ zIndex: 0 }}
-              >
-                <div className="py-6 md:py-8 lg:py-10 px-8 md:px-10 lg:px-12 flex flex-col justify-center">
-                  <div className="flex justify-between items-start">
-                    <div className="flex-1">
-                      <h1 className="text-white/60 text-xl md:text-2xl lg:text-3xl font-medium">
-                        {tc("tableLabel", { table: state.tableNumber })}
-                      </h1>
-                      <h1 className="font-medium text-white text-3xl md:text-4xl lg:text-5xl leading-7 md:leading-9 lg:leading-tight mt-2 md:mt-3 mb-6 md:mb-8">
-                        {t("title")}
-                      </h1>
-                    </div>
-
-                    {/* Filtro de usuarios - solo para select-items */}
-                    {paymentType === "select-items" &&
-                      unpaidUsers.length > 1 && (
-                        <button
-                          ref={buttonRef}
-                          onClick={() => setShowUserSelector(!showUserSelector)}
-                          className="bg-white/20 backdrop-blur-sm text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-white/30 transition-colors flex items-center gap-2"
-                        >
-                          <span>
-                            {selectedUserFilter === "all"
-                              ? t("allUsersFilter")
-                              : selectedUserFilter}
-                          </span>
-                          <svg
-                            className={`w-4 h-4 transition-transform ${showUserSelector ? "rotate-180" : ""}`}
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 9l-7 7-7-7"
-                            />
-                          </svg>
-                        </button>
-                      )}
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className={`bg-white rounded-t-4xl relative z-10 flex flex-col pt-8 md:pt-10 lg:pt-12 pb-4 md:pb-6 ${
-                  paymentType === "select-items"
-                    ? `${isUnderMinimum ? "pb-75" : "pb-60"}`
-                    : ""
-                }`}
-              >
-                {/* Seleccionar monto a pagar para choose-amount */}
-                {paymentType === "choose-amount" && (
-                  <div className="px-8 md:px-10 lg:px-12">
-                    <div className="flex flex-col w-full items-center">
-                      <label className="block text-xl md:text-2xl lg:text-3xl font-medium text-black mb-4 md:mb-5 lg:mb-6">
-                        {t("amountToPayLabel")}
-                      </label>
-                      <div className="w-full max-w-xs">
-                        <div className="relative">
-                          <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-tone-500 text-2xl">
-                            $
-                          </span>
-                          <input
-                            type="number"
-                            value={customPaymentAmount}
-                            onChange={(e) =>
-                              setCustomPaymentAmount(e.target.value)
-                            }
-                            placeholder="0.00"
-                            step="0.01"
-                            min="0"
-                            className={`w-full pl-8 pr-4 py-3 text-center text-black border-2 rounded-lg focus:outline-none text-2xl font-semibold ${
-                              customPaymentAmount &&
-                              parseFloat(customPaymentAmount) >
-                                displayUnpaidAmount
-                                ? "border-danger-500 bg-danger-50"
-                                : "border-tone-300 focus:border-even-grass"
-                            }`}
-                          />
-                        </div>
-                      </div>
-                      <p className="text-sm text-tone-500 mt-3">
-                        {t("maximumLabel", {
-                          amount: displayUnpaidAmount.toFixed(2),
-                        })}
-                      </p>
-                      {customPaymentAmount &&
-                        parseFloat(customPaymentAmount) >
-                          displayUnpaidAmount && (
-                          <p className="text-sm text-danger-600 mt-1">
-                            {t("minimumPurchaseWarning", {
-                              amount: displayUnpaidAmount.toFixed(2),
-                            })}
-                          </p>
-                        )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Seleccionar artículos específicos */}
-                {paymentType === "select-items" && (
-                  <div className="mb-6 px-8 md:px-10 lg:px-12">
-                    {filteredDishes.length > 0 && (
-                      <div className="text-black font-medium text-sm md:text-base lg:text-lg flex gap-10 md:gap-12 lg:gap-14 justify-end translate-y-4">
-                        <span>{t("qtyLabel")}</span>
-                        <span>{t("priceLabel")}</span>
-                      </div>
-                    )}
-                    <div className="space-y-3">
-                      {filteredDishes.map((dish) => {
-                        const isPaid = dish.payment_status === "paid";
-                        const isSelected = selectedItems.includes(
-                          dish.dish_order_id,
-                        );
-                        // No cabe en lo que falta junto con lo ya seleccionado
-                        const doesNotFit =
-                          paymentType === "select-items" &&
-                          !isPaid &&
-                          !isSelected &&
-                          baseAmount + (dish.total_price || 0) >
-                            maxAllowedAmount + 0.01;
-                        const isDisabled = isPaid || doesNotFit;
-                        return (
-                          <div
-                            key={dish.dish_order_id}
-                            onClick={
-                              isDisabled
-                                ? undefined
-                                : () => toggleItemSelection(dish.dish_order_id)
-                            }
-                            aria-disabled={isDisabled}
-                            className={`py-3 md:py-4 lg:py-5 transition-colors ${
-                              isDisabled
-                                ? "opacity-50 cursor-not-allowed"
-                                : isSelected
-                                  ? "bg-even-grass/10 cursor-pointer"
-                                  : "hover:bg-tone-50 cursor-pointer"
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 justify-between">
-                              <div className="flex items-center gap-3">
-                                <div className="shrink-0">
-                                  <div
-                                    className={`w-5 h-5 md:w-6 md:h-6 lg:w-7 lg:h-7 rounded-full border-2 flex items-center justify-center ${
-                                      isPaid
-                                        ? "border-tone-400 bg-tone-400"
-                                        : isSelected
-                                          ? "border-even-grass bg-even-grass"
-                                          : "border-tone-300"
-                                    }`}
-                                  >
-                                    {(isSelected || isPaid) && (
-                                      <svg
-                                        className="w-3 h-3 md:w-4 md:h-4 lg:w-5 lg:h-5 text-even-evergreen"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                      >
-                                        <path
-                                          strokeLinecap="round"
-                                          strokeLinejoin="round"
-                                          strokeWidth={2}
-                                          d="M5 13l4 4L19 7"
-                                        />
-                                      </svg>
-                                    )}
-                                  </div>
-                                </div>
-                                {showImages && (
-                                  <div className="size-12 md:size-14 lg:size-16 bg-tone-300 rounded-sm flex items-center justify-center hover:scale-105 transition-transform duration-200">
-                                    {dish.images[0] ? (
-                                      <img
-                                        src={dish.images[0]}
-                                        alt="Logo Even"
-                                        className="w-full h-full object-cover rounded-sm md:rounded-md lg:rounded-lg"
-                                      />
-                                    ) : (
-                                      <img
-                                        src="/even/even-asterisk-evergreen.svg"
-                                        alt="Logo Even"
-                                        className="size-7 md:size-8 lg:size-10 object-contain"
-                                      />
-                                    )}
-                                  </div>
-                                )}
-                                <div className="flex-1 min-w-0">
-                                  <h3 className="text-sm md:text-base lg:text-lg text-stroke">
-                                    {dish.guest_name.toUpperCase()}
-                                  </h3>
-                                  <h4 className="text-base md:text-lg lg:text-xl text-black capitalize">
-                                    {dish.item}
-                                  </h4>
-                                  {isPaid && (
-                                    <p className="text-xs md:text-sm text-tone-500">
-                                      {t("paidItemBadge")}
-                                    </p>
-                                  )}
-                                  {doesNotFit && (
-                                    <p className="text-xs md:text-sm text-tone-500">
-                                      {t("itemExceedsRemainingBadge")}
-                                    </p>
-                                  )}
-                                </div>
-                              </div>
-                              <div className="text-right flex gap-10 md:gap-12 lg:gap-14">
-                                <p className="text-black text-base md:text-lg lg:text-xl">
-                                  {dish.quantity}
-                                </p>
-                                <p className="text-black w-14 md:w-16 lg:w-20 text-base md:text-lg lg:text-xl">
-                                  $
-                                  {(
-                                    dish.total_display_price ?? dish.total_price
-                                  ).toFixed(2)}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    {filteredUnpaidDishes.length === 0 && (
-                      <p className="text-sm md:text-base lg:text-lg text-tone-500 mt-2 text-center">
-                        {t("noItemsForUser")}
-                      </p>
-                    )}
-                    {filteredUnpaidDishes.length > 0 &&
-                      selectedItems.length === 0 && (
-                        <p className="text-sm md:text-base lg:text-lg text-tone-500 mt-2 text-center">
-                          {t("selectItemToContinue")}
-                        </p>
-                      )}
-                  </div>
-                )}
-
-                {/* Tip Selection Section - Incluido en contenedor blanco cuando NO es select-items */}
-                {paymentType !== "select-items" && (
-                  <div className="space-y-4 md:space-y-5 lg:space-y-6 px-8 md:px-10 lg:px-12">
-                    {/* Resumen del pago */}
-                    <div className="space-y-2 md:space-y-3 lg:space-y-4">
-                      {/* Restante de la Mesa - solo mostrar si NO es full-bill ni choose-amount ni select-items.
-                        Usa displayUnpaidAmount (lo que de verdad falta, ya
-                        descontando pagos genéricos previos), no el total
-                        original de la mesa — de ahí el label "Restante". */}
-                      {paymentType !== "full-bill" &&
-                        paymentType !== "choose-amount" &&
-                        paymentType !== "select-items" && (
-                          <div className="flex justify-between items-center">
-                            <span className="text-base md:text-lg lg:text-xl font-medium text-black">
-                              {t("remainingTableLabel")}
-                            </span>
-                            <span className="font-medium text-black text-base md:text-lg lg:text-xl">
-                              ${displayUnpaidAmount.toFixed(2)} MXN
-                            </span>
-                          </div>
-                        )}
-
-                      {/* Pagado */}
-                      {paidAmount > 0 && paymentType !== "equal-shares" && (
-                        <div className="flex justify-between items-center">
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            {t("paidLabel")}
-                          </span>
-                          <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                            ${displayPaidAmount.toFixed(2)} MXN
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Restante por pagar - solo mostrar si NO es full-bill ni equal-shares */}
-                      {paymentType !== "full-bill" &&
-                        paymentType !== "equal-shares" && (
-                          <div className="flex justify-between items-center">
-                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                              {t("remainingToPayLabel")}
-                            </span>
-                            <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                              ${displayUnpaidAmount.toFixed(2)} MXN
-                            </span>
-                          </div>
-                        )}
-
-                      {/* Tu parte - NO mostrar si es select-items */}
-                      {paymentType !== "select-items" && (
-                        <div className="flex justify-between items-center">
-                          <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                            {paymentType === "full-bill"
-                              ? t("totalLabel")
-                              : paymentType === "equal-shares"
-                                ? t("yourShareLabel")
-                                : paymentType === "choose-amount"
-                                  ? t("yourAmountLabel")
-                                  : t("yourShareLabel")}
-                          </span>
-                          <span className="text-black font-medium text-base md:text-lg lg:text-xl">
-                            ${displaySubtotal.toFixed(2)} MXN
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Selección de propina */}
-                    <div className="md:mb-4 lg:mb-5">
-                      <TipPicker
-                        tipPercentage={tipPercentage}
-                        customTip={customTip}
-                        onTipPercentage={handleTipPercentage}
-                        onCustomTipChange={handleCustomTipChange}
-                      />
-
-                      {displayPropina > 0 && (
-                        <div className="flex justify-end items-center mt-2 text-sm">
-                          <span className="text-even-evergreen font-medium">
-                            +${displayPropina.toFixed(2)} MXN
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Alerta de mínimo de compra */}
-                {isUnderMinimum &&
-                  baseAmount > 0 &&
-                  paymentType !== "select-items" && (
-                    <div className="bg-linear-to-br from-danger-50 to-danger-100 px-4 py-2">
-                      <div className="flex items-center gap-3 px-8 md:px-10 lg:px-12">
-                        <X className="size-6 text-danger-500 shrink-0" />
-                        <p className="text-danger-700 font-medium text-base md:text-lg">
-                          {t("underMinimumWarning")}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                {/* Tip Selection Section - Incluido en contenedor blanco cuando NO es select-items */}
-                {paymentType !== "select-items" && (
-                  <div className="px-8 md:px-10 lg:px-12">
-                    {/* Total final */}
-                    <div
-                      className={`border-t border-tone-200 ${isUnderMinimum && baseAmount > 0 ? "pt-4 mt-0" : "pt-6"}`}
-                    >
-                      <div className="w-full flex gap-3 justify-between">
-                        <div className="flex flex-col justify-center -translate-y-2">
-                          <span className="text-tone-600 text-sm md:text-base lg:text-lg">
-                            {t("totalToPay")}
-                          </span>
-                          <div
-                            className="flex items-center justify-center w-fit text-2xl md:text-3xl lg:text-4xl font-medium text-black text-center gap-2"
-                            style={{
-                              WebkitFontSmoothing: "antialiased",
-                              MozOsxFontSmoothing: "grayscale",
-                              transform: "translateZ(0)",
-                              backfaceVisibility: "hidden" as const,
-                            }}
-                            key={paymentAmount}
-                          >
-                            ${paymentAmount.toFixed(2)}
-                            <CircleAlert
-                              className="size-4 cursor-pointer text-tone-500"
-                              strokeWidth={2.3}
-                              onClick={() => setShowTotalModal(true)}
-                            />
-                          </div>
-                        </div>
-
-                        {/* Pagar Button */}
-                        {(() => {
-                          const isChooseAmountInvalid =
-                            paymentType === "choose-amount" &&
-                            (!customPaymentAmount ||
-                              parseFloat(customPaymentAmount) <= 0 ||
-                              parseFloat(customPaymentAmount) >
-                                displayUnpaidAmount);
-
-                          const isSelectItemsInvalid =
-                            paymentType === "select-items" &&
-                            selectedItems.length === 0;
-
-                          const isDisabled =
-                            baseAmount <= 0 ||
-                            isChooseAmountInvalid ||
-                            isSelectItemsInvalid ||
-                            isUnderMinimum;
-
-                          return (
-                            <button
-                              onClick={handleContinueToCardSelection}
-                              disabled={isDisabled}
-                              className={`rounded-full transition-all px-15 h-10 md:h-12 lg:h-12 flex items-center justify-center text-base md:text-lg lg:text-xl bg-even-grass text-even-evergreen ${
-                                isDisabled
-                                  ? "opacity-50 cursor-not-allowed"
-                                  : "animate-pulse-button active:scale-90 cursor-pointer"
-                              }`}
-                            >
-                              {t("payCta")}
-                            </button>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Tip Selection Section - Fijo cuando es select-items */}
-          {paymentType === "select-items" && (
-            <div
-              className="fixed bottom-0 left-0 right-0 bg-white pt-8 md:pt-10 lg:pt-12 mx-4 md:mx-6 lg:mx-8"
-              style={{
-                paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
-                zIndex: 40,
-              }}
-            >
-              <div className="px-8 md:px-10 lg:px-12 space-y-4">
-                {/* Resumen del pago */}
-                <div className="space-y-2 md:space-y-3 lg:space-y-4">
-                  {/* Pagado */}
-                  {paidAmount > 0 && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                        {t("paidLabel")}
-                      </span>
-                      <span className="text-even-shamrock font-medium text-base md:text-lg lg:text-xl">
-                        ${displayPaidAmount.toFixed(2)} MXN
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Restante por pagar */}
-                  <div className="flex justify-between items-center">
-                    <span className="text-even-evergreen font-medium text-base md:text-lg lg:text-xl">
-                      {t("remainingToPayLabel")}
-                    </span>
-                    <span className="text-even-evergreen font-medium text-base md:text-lg lg:text-xl">
-                      ${displayUnpaidAmount.toFixed(2)} MXN
-                    </span>
-                  </div>
-                  {selectItemsExceedsRemaining && (
-                    <p className="text-sm text-danger-600 mt-1">
-                      {t("selectedItemsExceedMessage", {
-                        selected: displaySelectedItemsAmount.toFixed(2),
-                        remaining: displayUnpaidAmount.toFixed(2),
-                      })}
-                    </p>
-                  )}
-                </div>
-
-                {/* Selección de propina */}
-                <div>
-                  <TipPicker
-                    tipPercentage={tipPercentage}
-                    customTip={customTip}
-                    onTipPercentage={handleTipPercentage}
-                    onCustomTipChange={handleCustomTipChange}
-                  />
-
-                  {displayPropina > 0 && (
-                    <div className="flex justify-end items-center mt-2 text-sm">
-                      <span className="text-even-grass font-medium text-base md:text-lg lg:text-xl">
-                        +${displayPropina.toFixed(2)} MXN
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {montoApartado > 0 && (
-                <div className="bg-linear-to-br from-danger-50 to-danger-100 px-4 py-2">
-                  <div className="flex items-center gap-3 px-8 md:px-10 lg:px-12">
-                    <X className="size-6 text-danger-500 shrink-0" />
-                    <p className="text-danger-700 font-medium text-base md:text-lg">
-                      {t("someoneIsPaying", {
-                        amount: montoApartado.toFixed(2),
-                      })}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Alerta de mínimo de compra - select-items */}
-              {isUnderMinimum && baseAmount > 0 && (
-                <div className="bg-linear-to-br from-danger-50 to-danger-100 px-4 py-2">
-                  <div className="flex items-center gap-3 px-8 md:px-10 lg:px-12">
-                    <X className="size-6 text-danger-500 shrink-0" />
-                    <p className="text-danger-700 font-medium text-base md:text-lg">
-                      {t("underMinimumWarning")}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="px-8 md:px-10 lg:px-12">
-                {/* Total final */}
-                <div
-                  className={`border-t border-tone-200 ${isUnderMinimum && baseAmount > 0 ? "pt-4 mt-0" : "pt-6"}`}
-                >
-                  <div className="w-full flex gap-3 justify-between">
-                    <div className="flex flex-col justify-center -translate-y-2">
-                      <span className="text-tone-600 text-sm md:text-base lg:text-lg">
-                        {t("totalToPay")}
-                      </span>
-                      <div
-                        className="flex items-center justify-center w-fit text-2xl font-medium text-black text-center gap-2"
-                        style={{
-                          WebkitFontSmoothing: "antialiased",
-                          MozOsxFontSmoothing: "grayscale",
-                          transform: "translateZ(0)",
-                          backfaceVisibility: "hidden" as const,
-                        }}
-                        key={paymentAmount}
-                      >
-                        ${paymentAmount.toFixed(2)}
-                        <CircleAlert
-                          className="size-4 cursor-pointer text-tone-500"
-                          strokeWidth={2.3}
-                          onClick={() => setShowTotalModal(true)}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Pagar Button */}
-                    {(() => {
-                      const isSelectItemsInvalid = selectedItems.length === 0;
-                      const isDisabled =
-                        baseAmount <= 0 ||
-                        isSelectItemsInvalid ||
-                        selectItemsExceedsRemaining ||
-                        isUnderMinimum;
-
-                      return (
-                        <button
-                          onClick={handleContinueToCardSelection}
-                          disabled={isDisabled}
-                          className={`rounded-full h-10 md:h-12 lg:h-12 flex items-center justify-center px-15 text-base md:text-lg lg:text-xl transition-all bg-even-grass text-even-evergreen ${
-                            isDisabled
-                              ? "opacity-50 cursor-not-allowed"
-                              : "animate-pulse-button active:scale-90 cursor-pointer"
-                          }`}
-                        >
-                          {t("payCta")}
-                        </button>
-                      );
-                    })()}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
+        <FullBillTipView
+          {...tipPickerProps}
+          tableNumber={state.tableNumber}
+          paidAmount={paymentType === "full-bill" ? displayPaidAmount : 0}
+          remaining={displaySubtotal}
+          tipAmount={displayPropina}
+          total={paymentAmount}
+          isUnderMinimum={isUnderMinimum}
+          onContinue={handleContinueToCardSelection}
+        />
       )}
 
       {/* Dropdown de selección de usuario */}

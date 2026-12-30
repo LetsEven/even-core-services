@@ -341,7 +341,9 @@ export default function CardSelectionPage() {
   }, [errorMessage]);
 
   const handleConfirmPayment = async (): Promise<void> => {
-    if (!roomNumber || !selectedPaymentMethodId) {
+    // Con Apple/Google Pay ya se cobró: no hace falta una tarjeta guardada para confirmar.
+    const isWallet = isApplePayProcessing || isGooglePayProcessing;
+    if (!roomNumber || (!isWallet && !selectedPaymentMethodId)) {
       setShowAnimation(false);
       return;
     }

@@ -179,6 +179,36 @@ test("las órdenes de Apple y Google Pay se arman sin precio inflado ni comisió
   await expect.poll(() => walletBodies.google.some((b) => canon(b) === canon(expected))).toBe(true);
 });
 
+for (const [wallet, sdk] of [["google", "GooglePay"], ["apple", "ApplePay"]] as const) {
+  test(`${wallet}_pay sin tarjeta guardada: el cobro ya ocurrió, así que siempre se confirma la orden`, async ({ page }) => {
+    test.slow();
+    // SDK falso: cobra en cuanto pinta el botón.
+    await page.addInitScript((name) => {
+      const handlers: Record<string, (event?: unknown) => void> = {};
+      const fake = {
+        on: (event: string, handler: (event?: unknown) => void) => void (handlers[event] = handler),
+        render: () => void setTimeout(() => handlers.success?.({ detail: {} }), 500),
+      };
+      Object.assign(window, { Pay: { [name]: fake } });
+      if (name === "ApplePay") Object.assign(window, { ApplePaySession: { canMakePayments: () => true } });
+    }, sdk);
+    await mockRoomServiceApi(page, {
+      cartItems: cartWithClubSandwich,
+      walletOrder: { success: true, data: { orderId: "wallet_order_1" } },
+      payments: { paymentMethods: [] },
+    });
+    const confirmBodies = await mockConfirm(page, [{}]);
+    await page.goto(`${CARD_SELECTION_URL}&tipAmount=0`);
+
+    await expect.poll(() => confirmBodies.length, { timeout: 30_000 }).toBe(1);
+    expect(confirmBodies[0]).toMatchObject({
+      payment_source: `${wallet}_pay`,
+      ecartpay_order_id: "wallet_order_1",
+      payment_method_id: null,
+    });
+  });
+}
+
 test.describe("reintentos de /confirm de Room Service: transitorios (conflict, red, 429, 5xx), igual que el core", () => {
   const cases: Array<{ name: string; reply: Reply; calls: number; ok: boolean }> = [
     { name: "500 se reintenta", reply: { status: 500, body: { success: false } }, calls: 2, ok: true },
